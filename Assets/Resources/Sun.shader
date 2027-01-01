@@ -22,6 +22,7 @@ Shader "Cloudbell/Sun"
                 float _Surface;
             CBUFFER_END
             float _CloudRegion;
+            float _CloudTime;
             TEXTURE2D(_Meadows);
             SAMPLER(sampler_Meadows);
             struct Input { float4 vertex : POSITION; float3 normal : NORMAL; float4 color : COLOR; };
@@ -30,7 +31,7 @@ Shader "Cloudbell/Sun"
             {
                 Varying o;
                 float3 positionWS = TransformObjectToWorld(v.vertex.xyz);
-                float wave = sin(_Time.y * 1.8 + positionWS.z * 1.3 + positionWS.x);
+                float wave = sin(_CloudTime * 1.8 + positionWS.z * 1.3 + positionWS.x);
                 positionWS.x += wave * _Breeze * v.vertex.y * v.vertex.y * .085;
                 o.vertex = TransformWorldToHClip(positionWS);
                 float3 normal = TransformObjectToWorldNormal(v.normal);

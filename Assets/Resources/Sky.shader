@@ -12,6 +12,7 @@ Shader "Cloudbell/Sky"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
             float _CloudRegion;
+            float _CloudTime;
             struct Varying { float4 vertex : SV_POSITION; float3 ray : TEXCOORD0; };
             Varying vert(float4 pos : POSITION)
             {
@@ -34,8 +35,8 @@ Shader "Cloudbell/Sky"
                 color=lerp(color+sun*.36*exp(-6*dist),sun,1-smoothstep(.055,.058,dist));
                 if (_CloudRegion==4)
                 {
-                    float band=.35+.14*sin(d.x*6+_Time.y*.18)-.11*d.z;
-                    color+=float3(.02,.6,.48)*exp(-abs(d.y-band)*14)*(.6+.4*sin(d.x*61+_Time.y));
+                    float band=.35+.14*sin(d.x*6+_CloudTime*.18)-.11*d.z;
+                    color+=float3(.02,.6,.48)*exp(-abs(d.y-band)*14)*(.6+.4*sin(d.x*61+_CloudTime));
                 }
                 #ifndef UNITY_COLORSPACE_GAMMA
                 color = SRGBToLinear(color);
