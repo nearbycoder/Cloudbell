@@ -51,6 +51,25 @@ def generate(folder):
     note(.016, 81, .204, .23)
     save("pluck")
 
+    for i, key in enumerate([74, 76, 78, 81, 83, 86]):
+        mix = start(1.1)
+        ripple(0, .055, [key, key+12], .35, .85)
+        note(.03, key-12, .65, .33, "horn")
+        save("note"+str(i+1))
+        if i < 5:
+            mix = start(.32)
+            note(0, key-14, .105, .31, "wood")
+            note(.015, key, .29, .24)
+            save("pluck"+str(i))
+    mix = start(.48)
+    ripple(0,.032,[95,100,93,102],.17,.28)
+    note(0,83,.17,.44,"wood")
+    save("ice")
+    mix = start(1.2)
+    ripple(0,.038,[62,69,74,78,81,86,90],.32,.72)
+    note(0,50,.6,.31,"horn")
+    save("chord")
+
     mix = start(.8)
     note(0, 48, .11, .43, "wood")
     ripple(.028, .074, [81, 86, 90], .48, .53)

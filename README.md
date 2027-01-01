@@ -1,6 +1,6 @@
 # Cloudbell
 
-Harvest 338 musical flowers across three sky islands. Trade bells for instruments, recruit a brass bee and restore Rosewind’s weather beacon.
+Harvest 3,310 musical flowers across fifteen sky islands and five voyages. Trade bells for instruments, recruit a brass bee and restore the weather beacon in every sky.
 
 ![View across Rosewind](docs/hero.webp)
 
@@ -27,6 +27,8 @@ The [offline downloads](docs/downloads) package the WebAssembly edition. Extract
 On a touch screen, drag on the left to move and on the right to look around. Hold Gather to harvest. Tap Chord when charged and Use at a bridge or the beacon.
 
 Walk to a striped stall to sell the bells in your satchel. Your first full bag earns 20 coins. A bigger satchel costs 14. The brass bee gathers and sells on its own. Each cleared meadow grants a permanent bonus, and the first two give you keys. Pick either bridge after finishing Rosewind. Sell your final bells and return to Rosewind's tower to ring the beacon.
+
+Ringing the beacon completes a voyage. Choose extra reach or bag space as a gift, then sail to the next of five regions. From the second voyage on, a cleared meadow sets gold notes adrift. Walk through them all to finish the island. Frozen blooms in later regions thaw on the first sweep, and a chord breaks them at once. Picking without a pause builds a streak that multiplies sale prices up to four times. After a voyage, Play encore runs an echo-note route for a Bronze, Silver or Gold medal.
 
 Progress saves automatically in Unity PlayerPrefs or local browser storage. Continue starts you back on Rosewind with your harvest, coins, helpers, upgrades and bridge progress. Unity and the browser keep independent saves. Finish the game to unlock Play again.
 

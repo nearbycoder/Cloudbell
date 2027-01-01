@@ -7,6 +7,8 @@ import struct
 
 import automaton, blooms, garden, gateways, instruments, orchard, ships
 import weather_beacon, windmills, workshop
+import landscape
+from importlib import import_module
 
 out = Path(__file__).resolve().parents[1] / 'Assets' / 'Resources'
 models = {}
@@ -17,20 +19,22 @@ for module in (automaton, blooms, garden, gateways, instruments, orchard,
 def part(shape, color, x, y, z, w, h, d, roll=0):
     return [shape, color, x, y, z, w, h, d, 0, 0, roll]
 
-def rings(shape):
+def rings(shape, detail):
     if shape == 'box':
         return 4, [(-.5, sqrt(.5)), (.5, sqrt(.5))]
     if shape == 'gem':
         return 4, [(-.5, 0), (0, .5), (.5, 0)]
     if shape == 'ball':
+        if not detail:
+            return 6, [(-.5,0),(-.23,.46),(.23,.46),(.5,0)]
         return 8, [(-.5,0),(-.33,.38),(0,.5),(.33,.38),(.5,0)]
     if shape == 'cone':
-        return 10, [(-.5,0),(-.5,.5),(.5,0)]
+        return 10 if detail else 6, [(-.5,0),(-.5,.5),(.5,0)]
     assert shape in ('tube', 'disk')
-    return 32 if shape == 'disk' else 10, [(-.5,0),(-.5,.5),(.5,.5),(.5,0)]
+    return 32 if shape == 'disk' else 10 if detail else 6, [(-.5,0),(-.5,.5),(.5,.5),(.5,0)]
 
-def triangles(shape):
-    n, profile = rings(shape)
+def triangles(shape, detail):
+    n, profile = rings(shape,detail)
     if shape == 'box':
         profile = [(-.5,0)] + profile + [(.5,0)]
     def point(i, y, r):
@@ -45,12 +49,12 @@ def triangles(shape):
             if hi[1]:
                 yield b,c,d
 
-def mesh(parts):
+def mesh(parts,detail):
     data = bytearray()
     for shape, color, x,y,z,w,h,d,rx,ry,rz in parts:
         ax,ay,az = map(radians,(rx,ry,rz))
         rgb = bytes.fromhex(color[1:])
-        for face in triangles(shape):
+        for face in triangles(shape,detail):
             for u,v,t in face:
                 u,v,t = u*w, v*h, t*d
                 u,v = u*cos(az)-v*sin(az), u*sin(az)+v*cos(az)
@@ -66,7 +70,16 @@ def place(name,x,y,z,yaw=0,scale=1):
     items.append(dict(name=name,x=x,y=y,z=z,yaw=yaw,scale=scale))
 
 models['mote'] = [part('gem','#FFF69A',0,0,0,.09,.17,.09)]
-models['shade'] = [part('tube','#6DA651',0,.007,0,.65,.008,.52)]
+models['shade'] = [part('tube','#455641',.13,.012,.09,.75,.004,.52)]
+models.update(landscape.extras(part))
+for chapter in range(5):
+    models.update(import_module('islands.sky'+str(chapter)).models())
+for i, name in enumerate(('tideglass','kelpwick','pearlbay','emberfall','cinderkiln','honeycomb',
+                          'frostvale','glacier','polarbell','moonwake','stardust','dawnheart')):
+    kit = import_module('islands.'+name).models()
+    for key, original in [('tree',['cherry','fir','birch']),('flower',['coral','azure','honey']),
+                          ('landmark',['beacon','observatory','turbine'])]:
+        models[original[i%3]+str(i//3+1)] = kit[key]
 for index, (cx, tree, grass) in enumerate([(0,'cherry','#99D562'),(-26,'fir','#68CA93'),(26,'birch','#CBD859')]):
     name='island'+str(index)
     ground = models[name] = [
@@ -77,17 +90,9 @@ for index, (cx, tree, grass) in enumerate([(0,'cherry','#99D562'),(-26,'fir','#6
         a=2*pi*i/30
         ground.append(part('gem',rng.choice(['#738997','#687982','#829199']),
                            8.6*cos(a),-2.5,8.6*sin(a),3,random(3,5),3))
-    # Small irregular patches keep the turf readable at ground level.
-    for i in range(210):
-        a=random(0,pi*2)
-        r=9.95*sqrt(rng.random())
-        size=random(.1,.68)
-        ground.append(part('tube',rng.choice(['#ADD966','#91CD69','#8ACD79']),
-                           r*cos(a),.001+i*.00001,r*sin(a),size,.002,size*.56))
     place(name,cx,0,0)
+    place('grass',cx,0,0)
     place('mill',cx-4.5,0,-6.7,-147)
-    for x,z,width,depth in [(-4.5,-6.7,3.9,3.5),(0,7.8,3.7,3.3)]:
-        ground.append(part('tube','#67AB60',x+.2,.006,z,width,.004,depth))
     place(['beacon','observatory','turbine'][index],cx,0,7.8)
     for i in range(150):
         a=random(0,2*pi)
@@ -97,7 +102,6 @@ for index, (cx, tree, grass) in enumerate([(0,'cherry','#99D562'),(-26,'fir','#6
             continue
         place(rng.choice(['tuft','daisy','fern','stones']),cx+x,0,z,random(0,360),random(.55,1.4))
     for x,z in [(-8,4.4),(-5,7.7),(5.7,7),(8.5,3.2),(7,-5.3),(3,-8.5),(-8,-3.8)]:
-        ground.append(part('tube','#6AAE60',x,.006,z,1.8,.004,1.7))
         place(tree,cx+x,0,z,random(0,360),random(.7,1.17))
     for i in range(22):
         a=random(0,2*pi)
@@ -119,9 +123,20 @@ for x,z,y,s in [(-16,32,6,.74),(22,46,10,1.5),(-48,-12,5,.93),(9,-42,8,1.2)]:
 for i in range(36):
     a=i*pi/18
     place('cloud',56*cos(a),random(-1,10),56*sin(a),random(0,360),random(.55,1.65))
+for i in range(23):
+    a = 2*pi*i/23
+    place('peak'+str(i%3),66*cos(a),random(-16,-10),54*sin(a),random(0,360),random(1,1.7))
+landscape.paint(out,models,items)
+models['grass'] = []
 with (out/'models.bytes').open('wb') as file:
     for name, parts in models.items():
-        data=mesh(parts)
+        detail = not name.startswith(('daisy','stones','shade','coral','azure','honey','fern','tuft'))
+        data=mesh(parts,detail)
+        if name == 'grass':
+            for face in landscape.grass():
+                for x,y,z in face:
+                    data.extend(struct.pack('<fffBBBB',x,y,z,255,255,255,255))
+        assert len(data)//16 < 65535, name
         file.write(struct.pack('<I',len(data)//16))
         file.write(data)
 (out/'world.json').write_text(json.dumps(dict(names=list(models),items=items),separators=(',',':')))

@@ -15,8 +15,14 @@ public partial class Program
     public static string Start(string save)
     {
         g = Garden.Load(save);
-        return string.Join(";",g.Field.Select(b => string.Join(",",b.X,b.Z,b.Island,b.Picked?1:0)));
+        return string.Join(";",g.Field.Select(b => string.Join(",",b.X,b.Z,b.Island,b.Picked?1:0,b.Frozen?1:0)));
     }
+
+    [JSExport]
+    public static string Sail(bool reach) => g.Sail(reach).Save();
+
+    [JSExport]
+    public static void Encore() => g.StartEncore();
 
     [JSExport]
     public static string Offers() => string.Join("|",Enumerable.Range(0,4).Select(i =>
@@ -31,9 +37,15 @@ public partial class Program
         string result = string.Join("|", g.X,g.Z,g.Yaw,g.Pitch,g.Coins,g.Bag,g.Capacity,g.Charge,
             g.Levels[0],g.Levels[3],g.BeeX,g.BeeZ,g.Open[1]?1:0,g.Open[2]?1:0,g.Won?1:0,
             g.Progress,g.Message,g.Hint,g.Compass,g.Bonus,g.Keys,g.Remaining,
-            string.Join(",",g.Harvest),string.Join(",",g.Sounds),g.Dirty?g.Save():"",g.TouchHint);
+            string.Join(",",g.Harvest),string.Join(",",g.Sounds),g.Dirty?g.Save():"",g.TouchHint,
+            g.Chapter,g.Voyage,g.NextRegion,g.Journal,Garden.Forecast[g.Chapter],
+            g.Song?1:0,g.NoteX,g.NoteZ,string.Join(",",g.Thawed),g.Status,
+            g.Streak,g.Multiplier,g.Record,g.Stride,g.StreakTime,g.Value,
+            g.Encore?1:0,g.Medal,g.Encore?g.LoopScore:"",
+            string.Join(";",g.Echoes.Select(id=>string.Join(",",id,g.EchoX(id),g.EchoZ(id)))));
         g.Dirty=false;
         g.Harvest.Clear();
+        g.Thawed.Clear();
         g.Sounds.Clear();
         return result;
     }

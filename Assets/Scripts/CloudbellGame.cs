@@ -30,17 +30,21 @@ namespace Cloudbell
         readonly Dictionary<string, Mesh> meshes = new Dictionary<string, Mesh>();
         readonly Dictionary<string, AudioClip> sounds = new Dictionary<string, AudioClip>();
         readonly List<Transform> flowers = new List<Transform>();
+        readonly List<Transform> ice = new List<Transform>();
         readonly List<Transform> ships = new List<Transform>();
-        readonly Transform[] locks = new Transform[2], tools = new Transform[3];
+        readonly Transform[] locks = new Transform[2], tools = new Transform[Garden.Tools.Length];
         readonly Transform[] sparks = new Transform[60];
         readonly Vector3[] velocities = new Vector3[60];
         readonly float[] life = new float[60];
         int spark;
         ScreenMode mode;
         Garden g;
-        Material material, petals;
+        Material material, petals, turf, grass;
+        World world;
         Camera eye;
-        Transform bee, flare;
+        Transform bee, flare, note, creature, landscape;
+        readonly Transform[] weather = new Transform[90];
+        readonly Transform[] echoes = new Transform[7];
         AudioSource music, effects;
         Texture2D title;
         float swing;
@@ -63,15 +67,21 @@ namespace Cloudbell
             gameObject.AddComponent<AudioListener>();
             music = gameObject.AddComponent<AudioSource>();
             music.loop = true;
-            music.clip = Resources.Load<AudioClip>("music");
             music.volume = .45f;
             effects = gameObject.AddComponent<AudioSource>();
-            foreach (string key in new[]{"pluck","sell","upgrade","full","cleared","opened","win"})
+            foreach (string key in new[]{"pluck0","pluck1","pluck2","pluck3","pluck4","sell","upgrade",
+                "full","cleared","opened","win","chord","ice","note1","note2","note3","note4","note5","note6"})
                 sounds[key] = Resources.Load<AudioClip>(key);
             title = Resources.Load<Texture2D>("title");
             material = new Material(Resources.Load<Shader>("Sun"));
             petals = new Material(material);
             petals.SetFloat("_Breeze",1);
+            turf = new Material(material);
+            turf.SetTexture("_Meadows",Resources.Load<Texture2D>("meadows"));
+            turf.SetFloat("_Surface",1);
+            grass = new Material(turf);
+            grass.SetFloat("_Surface",2);
+            grass.SetFloat("_Breeze",2);
             RenderSettings.skybox = new Material(Resources.Load<Shader>("Sky"));
             LoadWorld();
             SetMode(ScreenMode.Title);
@@ -79,7 +89,7 @@ namespace Cloudbell
 
         void LoadWorld()
         {
-            var world = JsonUtility.FromJson<World>(Resources.Load<TextAsset>("world").text);
+            world = JsonUtility.FromJson<World>(Resources.Load<TextAsset>("world").text);
             using (var reader = new BinaryReader(new MemoryStream(Resources.Load<TextAsset>("models").bytes)))
             {
                 foreach (string name in world.names)
@@ -99,38 +109,61 @@ namespace Cloudbell
                     meshes.Add(name,mesh);
                 }
             }
-            foreach (var item in world.items)
-            {
-                Transform prop = Place(item.name,item.x,item.y,item.z,item.yaw,item.scale);
-                if (item.name == "ship") ships.Add(prop);
-            }
-            for (int i=0; i<g.Field.Count; i++)
-            {
-                Bloom b = g.Field[i];
-                Place("shade",b.X,0,b.Z);
-                Transform flower = Place(Garden.Flowers[b.Island],b.X,0,b.Z,i*137,.92f+i%6*.031f);
-                flower.GetComponent<MeshRenderer>().sharedMaterial = petals;
-                flowers.Add(flower);
-            }
             for (int i=0; i<tools.Length; i++)
             {
                 tools[i] = Place(Garden.Tools[i],0,0,0,0,.64f);
                 tools[i].SetParent(transform,false);
             }
-            locks[0] = Place("lock",-9.5f,0,0,-90);
-            locks[1] = Place("lock",9.5f,0,0,90);
-            bee = Place("bee",0,0,0);
-            flare = Place("flare",0,8,7.8f);
+            for (int i=0; i<weather.Length; i++)
+                weather[i] = Place("mote",0,0,0,0,.36f);
             for (int i=0; i<sparks.Length; i++)
             {
                 sparks[i]=Place("mote",0,0,0);
                 sparks[i].gameObject.SetActive(false);
             }
+            BuildRegion();
+        }
+
+        void BuildRegion()
+        {
+            if (landscape) Destroy(landscape.gameObject);
+            landscape = new GameObject(g.Region).transform;
+            ships.Clear();
+            flowers.Clear();
+            ice.Clear();
+            music.clip = Resources.Load<AudioClip>(g.Chapter==0 ? "music" : "music"+g.Chapter);
+            Shader.SetGlobalFloat("_CloudRegion",g.Chapter);
+            foreach (var item in world.items)
+            {
+                Transform prop = Place(item.name,item.x,item.y,item.z,item.yaw,item.scale);
+                if (item.name == "ship") ships.Add(prop);
+                if (item.name.StartsWith("island")) prop.GetComponent<MeshRenderer>().sharedMaterial=turf;
+                if (item.name == "grass") prop.GetComponent<MeshRenderer>().sharedMaterial=grass;
+            }
+            for (int i=0; i<g.Field.Count; i++)
+            {
+                Bloom b = g.Field[i];
+                Transform flower = Place(Garden.Flowers[b.Island],b.X,0,b.Z,i*137,.92f+i%6*.031f);
+                flower.GetComponent<MeshRenderer>().sharedMaterial = petals;
+                flowers.Add(flower);
+                ice.Add(b.Frozen ? Place("ice",b.X,0,b.Z) : null);
+                Transform shadow=Place("shade",b.X,0,b.Z,0,.72f);
+                shadow.SetParent(flower,true);
+            }
+            note = Place("note",0,1,0);
+            for (int i=0; i<echoes.Length; i++) echoes[i]=Place("note",0,1,0);
+            creature = Place("sky"+g.Chapter,0,7,20);
+            locks[0] = Place("lock",-9.5f,0,0,-90);
+            locks[1] = Place("lock",9.5f,0,0,90);
+            bee = Place("bee",0,0,0);
+            flare = Place("flare",0,8,7.8f);
         }
 
         Transform Place(string name, float x, float y, float z, float yaw=0, float size=1)
         {
             var obj = new GameObject(name);
+            if (landscape) obj.transform.SetParent(landscape,false);
+            if (meshes.ContainsKey(name+g.Chapter)) name+=g.Chapter;
             obj.AddComponent<MeshFilter>().sharedMesh = meshes[name];
             obj.AddComponent<MeshRenderer>().sharedMaterial = material;
             obj.transform.position = new Vector3(x,y,z);
@@ -142,11 +175,24 @@ namespace Cloudbell
         void Refresh()
         {
             for (int i=0; i<flowers.Count; i++)
+            {
                 flowers[i].gameObject.SetActive(!g.Field[i].Picked);
+                if (ice[i]) ice[i].gameObject.SetActive(g.Field[i].Frozen && !g.Field[i].Picked);
+            }
             for (int i=0; i<2; i++) locks[i].gameObject.SetActive(!g.Open[i+1]);
             bee.gameObject.SetActive(g.Levels[3]>0);
             flare.gameObject.SetActive(g.Won);
-            for (int i=0; i<3; i++) tools[i].gameObject.SetActive(mode==ScreenMode.Play && i==g.Levels[0]);
+            for (int i=0; i<tools.Length; i++) tools[i].gameObject.SetActive(mode==ScreenMode.Play && !g.Encore && i==g.Levels[0]);
+        }
+
+        void Sail(bool reach)
+        {
+            g=g.Sail(reach);
+            PlayerPrefs.SetString(SaveKey,g.Save());
+            PlayerPrefs.Save();
+            music.Stop();
+            BuildRegion();
+            SetMode(ScreenMode.Play);
         }
 
         void SetMode(ScreenMode next)
@@ -224,7 +270,6 @@ namespace Cloudbell
             }
             foreach (int id in g.Harvest)
             {
-                swing=1;
                 for (int n=0; n<5; n++)
                 {
                     spark=(spark+1)%sparks.Length;
@@ -235,7 +280,11 @@ namespace Cloudbell
                 }
             }
             g.Harvest.Clear();
-            foreach (string sound in g.Sounds) effects.PlayOneShot(sounds[sound]);
+            foreach (string sound in g.Sounds)
+            {
+                if (sound.StartsWith("pluck") || sound=="chord" || sound=="ice") swing=1;
+                effects.PlayOneShot(sounds[sound]);
+            }
             g.Sounds.Clear();
             if (g.Dirty)
             {
@@ -257,16 +306,36 @@ namespace Cloudbell
             }
             else
             {
-                transform.position=new Vector3(g.X,1.56f,g.Z);
+                transform.position=new Vector3(g.X,1.56f+.028f*Mathf.Sin(g.Stride*2.4f),g.Z);
                 transform.rotation=Quaternion.Euler(g.Pitch,g.Yaw,0);
             }
             swing=Mathf.Max(0,swing-dt*4);
             Transform tool=tools[g.Levels[0]];
-            tool.localPosition=new Vector3(.36f,-.46f+.012f*Mathf.Sin(t*2),.56f);
+            tool.localPosition=new Vector3(.36f+.022f*Mathf.Sin(g.Stride*1.2f),-.46f+.012f*Mathf.Sin(t*2),.56f);
             tool.localRotation=Quaternion.Euler(32+swing*45,0,14+swing*16);
             bee.position=new Vector3(g.BeeX,1.32f+.11f*Mathf.Sin(t*5),g.BeeZ);
             bee.rotation=Quaternion.Euler(0,t*65,0);
             flare.Rotate(0,dt*45,0);
+            note.gameObject.SetActive(g.Song);
+            note.position=new Vector3(g.NoteX,.95f+.15f*Mathf.Sin(t*3.6f),g.NoteZ);
+            note.rotation=Quaternion.Euler(0,g.Yaw,0);
+            for (int i=0;i<echoes.Length;i++)
+            {
+                bool visible=g.Encore && g.Echoes.Contains(i);
+                echoes[i].gameObject.SetActive(visible);
+                if (!visible) continue;
+                echoes[i].position=new Vector3(g.EchoX(i),.92f+.13f*Mathf.Sin(t*3+i),g.EchoZ(i));
+                echoes[i].rotation=note.rotation;
+            }
+            creature.position=new Vector3(31*Mathf.Sin(.12f*t),7+Mathf.Sin(t),24*Mathf.Cos(.12f*t));
+            creature.rotation=Quaternion.Euler(0,t*.12f*Mathf.Rad2Deg,6*Mathf.Cos(t));
+            for (int i=0;i<weather.Length;i++)
+            {
+                bool fall=g.Chapter==2 || g.Chapter==3;
+                float y=(i*2.637f+t*(fall?1.12f:.41f))%8;
+                weather[i].position=new Vector3((i*41.713f+t*.37f-g.X+220)%22-11+g.X,
+                    fall?8-y:y,(i*9.749f+Mathf.Sin(t+i)-g.Z+220)%22-11+g.Z);
+            }
             for (int i=0; i<ships.Count; i++)
             {
                 Vector3 p=ships[i].position;
@@ -316,8 +385,14 @@ namespace Cloudbell
             if (mode==ScreenMode.Play)
             {
                 Panel(new Rect(22,22,305,78),Ink);
-                Text(new Rect(22,27,305,34),g.Progress);
-                Text(new Rect(22,60,305,29),g.Remaining+" left    /    "+g.Keys+" keys",16);
+                Text(new Rect(22,27,305,34),g.Encore?g.LoopScore:g.Progress,g.Encore?16:20);
+                Text(new Rect(22,60,305,29),g.Status,16);
+                if (g.Streak>1)
+                {
+                    Panel(new Rect(x-118,y+58,236,36),Ink);
+                    Text(new Rect(x-118,y+58,236,36),g.Streak+" in a row   ×"+g.Multiplier,16);
+                    Panel(new Rect(x-118,y+91,236*g.StreakTime/3.5f,3),Gold);
+                }
                 Panel(new Rect(width-327,22,305,78),Ink);
                 Text(new Rect(width-327,27,305,34),g.Coins+" coins    /    "+g.Bag+" of "+g.Capacity+" bells");
                 Text(new Rect(width-327,60,305,29),Mobile?"Tap for Workshop":"Tab   Workshop      M   Sound",16);
@@ -353,24 +428,34 @@ namespace Cloudbell
                 bool finished=mode==ScreenMode.Finish || g.Won;
                 GUI.DrawTexture(new Rect(x-350,y-290,700,222),title,ScaleMode.ScaleToFit);
                 Panel(new Rect(x-286,y-30,572,224),Ink);
-                Text(new Rect(x-280,y-18,560,48),finished?"The skies sing again":"Restore the weather beacon",27);
-                Text(new Rect(x-280,y+35,560,30),finished?"Three meadows restored   /   "+g.Coins+" coins":"Gather bells, sell at striped stalls and open the bridges.",17);
+                if (finished && Button(new Rect(x-210,y+210,420,50),"Play encore   ·   "+g.Medal))
+                {
+                    g.StartEncore();
+                    SetMode(ScreenMode.Play);
+                    return;
+                }
+                if (finished && !g.Finale)
+                {
+                    Text(new Rect(x-280,y-18,560,48),"Set sail for "+g.NextRegion,27);
+                    Text(new Rect(x-280,y+35,560,36),Garden.Forecast[g.Chapter+1],16);
+                    Text(new Rect(x-280,y+72,560,28),"Choose a gift to keep for the remaining voyages",16);
+                    if (Button(new Rect(x-250,y+119,240,52),"+0.55 m reach")) Sail(true);
+                    if (Button(new Rect(x+10,y+119,240,52),"+12 bag space")) Sail(false);
+                    return;
+                }
+                Text(new Rect(x-280,y-18,560,48),finished?"All 15 islands sing again":g.Voyage,27);
+                Text(new Rect(x-280,y+35,560,30),finished?"Best streak "+g.Record+"   /   "+g.Coins+" coins":Garden.Forecast[g.Chapter],16);
                 Text(new Rect(x-280,y+72,560,28),Mobile?"Drag left side to move, right side to look. Hold Gather.":"WASD   Move     Mouse   Look     Space   Gather     Tab   Shop",16);
                 if (Button(new Rect(x-145,y+119,290,52),finished?"Play again":PlayerPrefs.HasKey(SaveKey)?"Continue":"Begin harvest"))
                 {
-                    if (finished)
-                    {
-                        g=new Garden();
-                        PlayerPrefs.DeleteKey(SaveKey);
-                        PlayerPrefs.Save();
-                    }
-                    SetMode(ScreenMode.Play);
+                    if (finished) Sail(false);
+                    else SetMode(ScreenMode.Play);
                 }
                 return;
             }
             bool shop=mode==ScreenMode.Workshop;
             Panel(new Rect(x-290,y-230,580,460),Ink);
-            Text(new Rect(x-270,y-215,540,55),shop?"Workshop   /   "+g.Coins+" coins":"Harvest paused",29);
+            Text(new Rect(x-270,y-215,540,55),shop?"Workshop   /   "+g.Coins+" coins":g.Voyage,24);
             if (shop)
             {
                 for (int i=0;i<4;i++)
@@ -383,6 +468,8 @@ namespace Cloudbell
             }
             else
             {
+                Text(new Rect(x-270,y-161,540,32),g.Journal,16);
+                Text(new Rect(x-270,y+106,540,32),Garden.Forecast[g.Chapter],15);
                 if (Mobile)
                 {
                     Text(new Rect(x-260,y-136,520,140),
@@ -391,6 +478,11 @@ namespace Cloudbell
                 }
                 else Text(new Rect(x-260,y-124,520,218),
                     "WASD   Move     /     Mouse or arrows   Look\n\nHold click or Space   Gather     /     R   Chord\n\nE   Open bridge or ring beacon\n\nTab   Workshop     /     M   Toggle sound",18);
+            }
+            if (g.Encore && Button(new Rect(x-150,y+240,300,53),"Leave encore"))
+            {
+                g=Garden.Load(g.Save());
+                SetMode(ScreenMode.Finish);
             }
             if (Button(new Rect(x-150,y+150,300,53),"Return to meadow")) SetMode(ScreenMode.Play);
         }

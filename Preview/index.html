@@ -21,6 +21,24 @@ button:hover:enabled{filter:brightness(1.09);transform:translateY(-2px)}
 button:active:enabled{transform:translateY(2px)}
 button:disabled{cursor:default;opacity:.72}
 #start{font-size:1.13rem}
+.finished .controls,.touch .finished #touchHelp{display:none}
+#front:has(.finished){justify-content:center;gap:2vh}
+#front:has(.finished) #logo{width:min(60vw,60vh)}
+#encore,#leave{background:#124751;color:#fff4c9;padding:.6em 1.4em}
+#gift button{margin:.65em .25em;padding:.8em 1.2em}
+#summary,#journal,#record{color:#ffdc83}
+#journal{margin-bottom:1em}
+#record{margin-top:.75em}
+#voyage{color:#ffdc83}
+#combo,#arrival{position:absolute;left:50%;transform:translateX(-50%);text-align:center;overflow:hidden}
+#combo{top:59%;color:#ffdf8b;padding:.42em .85em;white-space:pre}
+#timer{position:absolute;left:0;bottom:0;width:100%;height:3px;background:var(--gold);transform-origin:left}
+#arrival{top:23%;animation:arrive 4.4s both}
+#welcome{color:var(--gold);font:bold 1.2em Georgia,serif}
+@keyframes arrive{0%,100%{opacity:0}8%,82%{opacity:1}}
+#toast:not([hidden])~#arrival,#combo:not([hidden])~#arrival{display:none}
+.touch #voyage,.touch #haul{display:none}
+.touch #arrival{top:32%;width:52%}
 #dialog{background:#04263280;backdrop-filter:blur(4px)}
 .panel{border:1px solid #ffedbf66;border-radius:1.4em;background:#0e3742f5;box-shadow:0 5px 18px #13435138;padding:1.6em;width:min(92vw,31em);text-align:center}
 h1{margin:0 0 .5em;font: bold 2.1rem Georgia,serif}
@@ -87,15 +105,23 @@ body.touch{touch-action:none;-webkit-user-select:none}
 <img id="logo" alt="Cloudbell" src="title.png">
 <div id="intro">
 <div id="goal">Restore the weather beacon</div>
+<div id="summary" hidden></div>
+<button id="encore" hidden>Play encore</button>
+<div id="gift" hidden>
+<div>Choose a gift for the rest of your voyage</div>
+<button id="reach">+0.55 m reach</button><button id="carry">+12 bag space</button>
+</div>
 <button id="start" disabled>Growing bells…</button>
 <div id="touchHelp">Drag left to walk and right to look. Hold Gather to pick bells.</div>
 <div class="controls"><span><kbd>WASD</kbd>Move</span><span><kbd>Mouse</kbd>Look</span><span><kbd>Space</kbd>Gather</span><span><kbd>Tab</kbd>Workshop</span></div>
 </div>
 </section>
 <section id="hud" hidden>
-<div id="top"><div class="pill"><div id="island"></div><small id="left"></small></div>
-<div class="pill" id="inventory"><span id="coins"></span> &nbsp; / &nbsp; <span id="bag"></span><small id="shortcuts">Tab &nbsp; Workshop &nbsp; · &nbsp; Esc &nbsp; Pause</small></div></div>
+<div id="top"><div class="pill"><small id="voyage"></small><div id="island"></div><small id="left"></small></div>
+<div class="pill" id="inventory"><span id="coins"></span> &nbsp; / &nbsp; <span id="bag"></span><small id="haul"></small><small id="shortcuts">Tab &nbsp; Workshop &nbsp; · &nbsp; Esc &nbsp; Pause</small></div></div>
 <div id="compass" class="pill"></div><div id="toast" class="pill" hidden></div>
+<div id="combo" class="pill" hidden><span id="streak"></span><div id="timer"></div></div>
+<div id="arrival" class="pill" hidden><div id="welcome"></div><small id="forecast"></small></div>
 <div id="aim"></div><div class="pill" id="hint"><span id="prompt"></span><div id="charge"></div></div>
 <div class="pill" id="sound">M &nbsp; Sound on</div>
 <div id="touch">
@@ -107,6 +133,7 @@ body.touch{touch-action:none;-webkit-user-select:none}
 </section>
 <section id="dialog" hidden><div class="panel">
 <h1 id="heading"></h1><div id="balance"></div><div id="offers"></div>
-<div id="instructions"></div><small id="bonus"></small>
-<button id="resume">Return to meadow</button></div></section>
+<div id="journal"></div><div id="instructions"></div><div id="record"></div><small id="bonus"></small>
+<button id="resume">Return to meadow</button>
+<button id="leave" hidden>Leave encore</button></div></section>
 <script type="module" src="main.js"></script></body></html>

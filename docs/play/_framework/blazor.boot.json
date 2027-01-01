@@ -1,7 +1,7 @@
 {
   "mainAssemblyName": "Cloudbell",
   "resources": {
-    "hash": "sha256-vUL5uM34Ivggx2m9DMXF7Jl+C5EvDrS+seaSRFi5QH8=",
+    "hash": "sha256-z4yUM5X5B6KFqiT5piCn9ixb6Jwt0DHeFX1XmXm77CI=",
     "jsModuleNative": {
       "dotnet.native.8.0.34.9arczohsxh.js": "sha256-Uc+HxggmSGuU1CkPjbVFhBiqRQ6cUsH1lnQ1keONjkE="
     },
@@ -12,10 +12,10 @@
       "dotnet.native.wasm": "sha256-Eofly44dOWyqm38tXM2+LqiuBkNn/1PBVC2DqWqZYkI="
     },
     "assembly": {
-      "Cloudbell.wasm": "sha256-hnAoO45afRwiDhsred04gFfA+9k/KRloDwYeH2lsASA=",
+      "Cloudbell.wasm": "sha256-XmqMEp+Ju7s/LwftJw5qjWUEczf0GpliZD4FmRBvXI8=",
       "System.Collections.wasm": "sha256-3LyToEP1FUJcW4PBhWVJJJ2Z9uF8QP4C7VrCV+2ggoI=",
-      "System.Linq.wasm": "sha256-A9MGubVly3Q0lK6aInz4T+ER9ZdWXKxIqEafUGP90Rc=",
-      "System.Private.CoreLib.wasm": "sha256-Bk0W8G2CwlYgA2socSkFtL5z7j+gpfjgLtMEr5BBx+o=",
+      "System.Linq.wasm": "sha256-1ek7hadOCfLoJMspGoKFVutY2XSavRWvFy7dxQzpkaE=",
+      "System.Private.CoreLib.wasm": "sha256-7GmN+5eVNT5r74Lz8CUoFyTLY2XLbKYmrbUK8/VOAFM=",
       "System.Runtime.InteropServices.JavaScript.wasm": "sha256-ov5BNnyQ0Xvhba+dUeCtYXOuobnhCabdDpKsRJPYtE4=",
       "System.Runtime.wasm": "sha256-Q2DetdUdaAV17WVuCJai2Dq5RcdmBoHve2RyQeUBa0I="
     }

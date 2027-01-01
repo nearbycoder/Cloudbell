@@ -9,7 +9,7 @@ namespace Cloudbell
     {
         public readonly float X, Z;
         public readonly int Island;
-        public bool Picked;
+        public bool Picked, Frozen;
 
         public Bloom(float x, float z, int island)
         {
@@ -22,56 +22,164 @@ namespace Cloudbell
     // Pure simulation shared with the browser player. Distances are in metres.
     public sealed class Garden
     {
-        public static readonly string[] Islands = { "Rosewind", "Bluehaven", "Sunspire" };
+        public static readonly string[] Regions = { "Rosewind Skies", "The Pearl Coast", "Amber Hills", "The Glass North", "Midnight Garden" };
+        public static readonly string[] Islands = {
+            "Rosewind", "Bluehaven", "Sunspire",
+            "Tideglass", "Kelpwick", "Pearlbay",
+            "Emberfall", "Cinderkiln", "Honeycomb",
+            "Frostvale", "Glacier", "Polarbell",
+            "Moonwake", "Stardust", "Dawnheart"
+        };
+        public static readonly string[] Forecast = {
+            "Clear the meadow to earn a bridge key. Sell at the striped stall.",
+            "Follow the gold notes after clearing each spiral to finish its song.",
+            "Keep a streak of 8 bells to double your sweep in the ember fields.",
+            "Strike crystal blooms twice or break the ice with a chord.",
+            "Chords reach the whole meadow. Catch the drifting notes."
+        };
         public static readonly string[] Flowers = { "coral", "azure", "honey" };
-        public static readonly string[] Tools = { "fork", "fan", "horn" };
+        public static readonly string[] Tools = { "fork", "fan", "horn", "lyre" };
         public static readonly int[] Centers = { 0, -26, 26 };
         public readonly List<Bloom> Field = new List<Bloom>();
         public readonly int[] Left = new int[3], Total = new int[3];
         public readonly bool[] Open = { true, false, false };
         public readonly int[] Levels = new int[4];
         public readonly List<int> Harvest = new List<int>();
+        public readonly List<int> Thawed = new List<int>();
         public readonly List<string> Sounds = new List<string>();
         public float X, Z = -6.6f, Yaw, Pitch = 15, BeeX, BeeZ;
         public int Coins, Bag, Value, Charge;
         public bool Won, Dirty;
         public string Message = "";
-        public int Capacity => 10 + Levels[1] * 10;
+        public readonly int Chapter;
+        public readonly int[] Notes = new int[3];
+        public readonly int[] BestLoops = new int[5];
+        public bool Encore { get; private set; }
+        public readonly List<int> Echoes = new List<int>();
+        public int LoopLength => (int)Math.Ceiling(Stride);
+        public int GoldLimit => new[] { 27, 30, 32, 34, 36 }[Chapter];
+        public string Medal => BestLoops[Chapter]==0 ? "No medal yet" :
+            (BestLoops[Chapter]<=GoldLimit ? "Gold" : BestLoops[Chapter]<=GoldLimit*1.3f ? "Silver" : "Bronze")
+            +"   ·   "+BestLoops[Chapter]+" m";
+        public string LoopScore => "Encore   ·   "+LoopLength+" m   /   Gold "+GoldLimit+" m";
+        float EchoAngle(int i) => (i+1)*2*(float)Math.PI/(Chapter+4);
+        float EchoRadius(int i) => 5.15f + .85f*(float)Math.Sin(i*2.4f+Chapter);
+        public float EchoX(int i) => EchoRadius(i)*(float)Math.Sin(EchoAngle(i));
+        public float EchoZ(int i) => EchoRadius(i)*(float)Math.Cos(EchoAngle(i));
+        public int Streak, Record, ReachGifts, BagGifts;
+        public float StreakTime, Stride;
+        public int Capacity => 10 + Levels[1] * 10 + BagGifts * 12;
+        public int NoteCount => Chapter == 0 ? 0 : Chapter + 2;
+        public bool Complete(int island) => Left[island] == 0 && Notes[island] == NoteCount;
+        public bool Song => Left[Island] == 0 && !Complete(Island);
+        public int SongStep => Notes[Island] + 1;
+        public string Region => Regions[Chapter];
+        public string Home => Islands[Chapter*3];
+        public string IslandName(int index) => Islands[Chapter*3+index];
+        public bool Finale => Chapter == Regions.Length-1;
+        public string NextRegion => Finale ? "" : Regions[Chapter+1];
+        public int Multiplier => 1 + Math.Min(3, Streak/10);
+        public int Cleared => (Complete(0)?1:0) + (Complete(1)?1:0) + (Complete(2)?1:0);
+        public string Status => Encore ? Echoes.Count+" notes left" :
+            Song ? "Note "+SongStep+" / "+NoteCount : Remaining+" bells    ·    "+Keys+" keys";
+        public string Voyage => "Voyage "+(Chapter+1)+" / "+Regions.Length+"    ·    "+Region;
+        public string Journal => string.Join("   /   ",Enumerable.Range(0,3).Select(i =>
+            IslandName(i)+" "+(Complete(i)?"✓":Open[i]?Left[i]+" left":"locked")));
+        public float NoteX => Centers[Island] + 5.25f*(float)Math.Sin(NoteAngle);
+        public float NoteZ => 5.25f*(float)Math.Cos(NoteAngle);
+        float NoteAngle => Rad * (135 + 137.5f*Notes[Island] + Island*50 + (Chapter==4 ? songClock*16 : 0));
         public int Island => X < -13 ? 1 : X > 13 ? 2 : 0;
         public int Remaining => Left[0] + Left[1] + Left[2];
-        public bool Ready => Remaining == 0 && Bag == 0;
+        public bool Ready => Cleared == 3 && Bag == 0;
         public float MillX => Centers[Island] - 4.5f;
         public const float MillZ = -6.7f;
         public float MillDistance => Distance(X - MillX, Z - MillZ);
-        public int Keys => Math.Min(2,Left.Count(n => n == 0)) - Open.Count(o => o) + 1;
-        public string Progress => Islands[Island] + "   " + (Total[Island] - Left[Island]) + " / " + Total[Island];
+        public int Keys => Math.Min(2,Cleared) - (Open[1]?1:0) - (Open[2]?1:0);
+        public string Progress => IslandName(Island) + "   " + (Total[Island] - Left[Island]) + " / " + Total[Island];
         public string Bonus => (Left[0] == 0 ? "Double yield   " : "") +
                                (Left[1] == 0 ? "Tailwind   " : "") + (Left[2] == 0 ? "Quickpluck" : "");
-        private float cooldown, messageTime, beeTime;
+        private float cooldown, messageTime, beeTime, songClock;
         private int beeTarget = -1;
         private const float Rad = (float)Math.PI / 180;
         private static readonly int[][] Prices = {
-            new[] { 24, 150 }, new[] { 14, 70, 225 }, new[] { 32, 110 }, new[] { 58, 180, 360 }
+            new[] { 24, 190, 8200 }, new[] { 14, 85, 370, 1850, 7200, 16200, 23500 },
+            new[] { 32, 230, 3200, 14300 }, new[] { 58, 240, 1250, 5200, 13500, 27000 }
         };
 
-        public Garden()
+        public Garden(int chapter=0)
         {
-            var random = new Random(379);
+            Chapter = chapter;
+            var random = new Random(379+chapter);
             for (int island = 0; island < 3; island++)
             {
-                int rows = 8 + island * 2;
-                int cols = 9 + island * 2;
-                float spacing = 1f - island * .09f;
+                int rows = 8 + island * 2 + chapter * 2;
+                int cols = rows + 1;
+                float spacing = chapter==0 ? 1f - island * .09f : 8.6f / cols;
                 for (int row = 0; row < rows; row++)
                 for (int col = 0; col < cols; col++)
                 {
                     float x = Centers[island] + (col - (cols - 1) * .5f) * spacing;
                     float z = (row - (rows - 1) * .5f) * spacing;
-                    Field.Add(new Bloom(x + (float)random.NextDouble() * .35f - .175f,
-                                        z + (float)random.NextDouble() * .35f - .175f, island));
+                    if (chapter > 0)
+                    {
+                        int index = row*cols + col;
+                        double angle = index*2.399963 + island;
+                        double radius = 5.45*Math.Sqrt((index+.5)/(rows*cols));
+                        if (chapter==2) radius *= .88+.14*Math.Cos(5*angle);
+                        if (chapter==3) radius = .65 + Math.Round(radius*1.6)*.57;
+                        if (chapter==4) angle = 2*Math.PI*col/cols + row*.18;
+                        x = Centers[island] + (float)(radius*Math.Sin(angle));
+                        z = (float)(radius*Math.Cos(angle));
+                    }
+                    float jitter = chapter == 0 ? .35f : .1f;
+                    Field.Add(new Bloom(x + (float)random.NextDouble()*jitter-jitter/2,
+                                        z + (float)random.NextDouble()*jitter-jitter/2, island)
+                        { Frozen = chapter>=3 && Field.Count%(chapter==3?4:3)==0 });
                 }
                 Total[island] = Left[island] = rows * cols;
             }
+        }
+
+        public Garden Sail(bool reach)
+        {
+            if (!Won) return this;
+            if (Finale) return new Garden { Dirty=true };
+            var next = new Garden(Chapter+1) {
+                Coins=Coins, Record=Record, ReachGifts=ReachGifts+(reach?1:0),
+                BagGifts=BagGifts+(reach?0:1), Dirty=true
+            };
+            Array.Copy(Levels,next.Levels,Levels.Length);
+            Array.Copy(BestLoops,next.BestLoops,BestLoops.Length);
+            return next;
+        }
+
+        // Encores always restart at the same point. Only completed loops affect the save.
+        public void StartEncore()
+        {
+            if (!Won) return;
+            Won=false;
+            Encore=true;
+            X=0; Z=5.2f; Yaw=180; Pitch=8;
+            Stride=0; Streak=0;
+            Message="";
+            Echoes.Clear();
+            for (int i=0;i<Chapter+3;i++) Echoes.Add(i);
+        }
+
+        void RunEncore(bool use)
+        {
+            for (int i=Echoes.Count-1;i>=0;i--)
+            {
+                int id=Echoes[i];
+                if (Distance(X-EchoX(id),Z-EchoZ(id))>1.05f) continue;
+                Sounds.Add("note"+(id%6+1));
+                Echoes.RemoveAt(i);
+            }
+            if (!use || Echoes.Count>0 || Distance(X,Z-5.2f)>1.35f) return;
+            if (BestLoops[Chapter]==0 || LoopLength<BestLoops[Chapter]) BestLoops[Chapter]=LoopLength;
+            Won=true;
+            Encore=false;
+            Notify("Encore   ·   "+LoopLength+" m", "cleared");
         }
 
         public int Cost(int slot) => Levels[slot] == Prices[slot].Length ? 0 : Prices[slot][Levels[slot]];
@@ -79,7 +187,8 @@ namespace Cloudbell
         {
             switch (slot)
             {
-                case 0: return Levels[0] == 0 ? "Wind fan  /  sweep 3 blooms" : "Echo horn  /  sweep 7 blooms";
+                case 0: return Levels[0] == 0 ? "Wind fan  /  sweep 3 blooms" :
+                    Levels[0] == 1 ? "Echo horn  /  sweep 7 blooms" : "Sky lyre  /  sweep 12 blooms";
                 case 1: return "Satchel  /  carry 10 more";
                 case 2: return "Wind boots  /  move 25% faster";
                 default: return Levels[3] == 0 ? "Brass bee  /  harvest and sell" : "Brass bee  /  faster gathering";
@@ -127,7 +236,9 @@ namespace Cloudbell
         public void Tick(float dt, float side, float forward, float lookX, float lookY, bool holding, bool use, bool burst)
         {
             if (Won) return;
+            Thawed.Clear();
             dt = Clamp(dt, 0, .1f);
+            if ((StreakTime-=dt)<=0) Streak=0;
             if ((messageTime -= dt) <= 0) Message = "";
             cooldown -= dt;
             Yaw = (Yaw + lookX) % 360;
@@ -137,8 +248,29 @@ namespace Cloudbell
             float step = dt * (4.8f + 1.2f * Levels[2] + (Left[1] == 0 ? 1.8f : 0)) / Math.Max(1, Distance(side,forward));
             float nx = X + (dx*forward + dz*side)*step;
             float nz = Z + (dz*forward - dx*side)*step;
+            float oldX=X, oldZ=Z;
             if (Walkable(nx,Z)) X = nx;
             if (Walkable(X,nz)) Z = nz;
+            Stride += Distance(X-oldX,Z-oldZ);
+            if (Encore)
+            {
+                RunEncore(use);
+                return;
+            }
+
+            if (Song)
+            {
+                songClock+=dt;
+                if (Distance(X-NoteX,Z-NoteZ)<1.55f)
+                {
+                    Notes[Island]++;
+                    Coins+=Chapter*25;
+                    Sounds.Add("note"+Notes[Island]);
+                    Dirty=true;
+                    if (Complete(Island))
+                        Notify(IslandName(Island)+" sings"+(Cleared<3?"    +1 key":""),"cleared");
+                }
+            }
 
             if (Bag > 0 && MillDistance < 3.15f)
             {
@@ -150,7 +282,7 @@ namespace Cloudbell
             if (use && AtGate && !Open[gate] && Keys > 0)
             {
                 Open[gate] = true;
-                Notify(Islands[gate] + " bridge opened", "opened");
+                Notify(IslandName(gate) + " bridge opened", "opened");
             }
             if (use && Ready && Distance(X,Z - 7.8f) < 3.7f)
             {
@@ -169,9 +301,11 @@ namespace Cloudbell
         bool Sweep(float dx, float dz, bool chord)
         {
             int tool = Levels[0];
-            float reach = 3.6f + tool;
+            float reach = 3.6f + tool*.75f + ReachGifts*.55f;
             float aim = Clamp(.94f / (float)Math.Tan(Math.Max(1,Pitch)*Rad), .2f, reach);
-            int count = chord ? 10 : tool == 0 ? 1 : tool == 1 ? 3 : 7;
+            int count = tool == 0 ? 1 : tool == 1 ? 3 : tool == 2 ? 7 : 12;
+            if (Chapter==2 && Streak>=8) count*=2;
+            if (chord) count=10+Chapter*4;
             int before = Bag;
             for (int i = 0; i < count && Bag < Capacity; i++)
             {
@@ -180,12 +314,12 @@ namespace Cloudbell
                 for (int j = 0; j < Field.Count; j++)
                 {
                     Bloom b = Field[j];
-                    if (b.Picked || b.Island != Island) continue;
+                    if (b.Picked || b.Island != Island || Thawed.Contains(j)) continue;
                     float x = b.X-X, z = b.Z-Z;
                     float along = x*dx + z*dz;
                     float across = Math.Abs(x*dz - z*dx);
                     float range = Distance(x,z);
-                    if (chord ? range > 6 : range > reach || along < -.2f || across > .69f + tool*.68f + .09f*along)
+                    if (chord ? range > (Chapter==4?18:6) : range > reach || along < -.2f || across > .69f + tool*.68f + .09f*along)
                         continue;
                     float score = chord ? range : across*1.45f + Math.Abs(aim-along);
                     if (score >= best) continue;
@@ -193,12 +327,19 @@ namespace Cloudbell
                     best = score;
                 }
                 if (target < 0) break;
-                Pick(target,false);
+                if (Field[target].Frozen && !chord)
+                {
+                    Field[target].Frozen=false;
+                    Thawed.Add(target);
+                    Dirty=true;
+                }
+                else Pick(target,false);
             }
-            if (before == Bag) return false;
+            if (Thawed.Count>0) Sounds.Add("ice");
+            if (before == Bag && Thawed.Count==0) return false;
             if (!chord) Charge = Math.Min(10, Charge + Bag - before);
             cooldown = (Left[2] == 0 ? .19f : .3f) - .04f * tool;
-            Sounds.Add(chord ? "opened" : "pluck");
+            if (before != Bag) Sounds.Add(chord ? "chord" : "pluck"+(Streak%5));
             if (Bag == Capacity) Sounds.Add("full");
             return true;
         }
@@ -209,17 +350,20 @@ namespace Cloudbell
             b.Picked = true;
             Harvest.Add(id);
             Dirty = true;
-            int worth = (2 + b.Island) * (Left[0] == 0 ? 2 : 1);
+            int worth = (2 + b.Island + Chapter*2) * (Left[0] == 0 ? 2 : 1);
             if (auto) Coins += worth;
             else
             {
                 Bag++;
-                Value += worth;
+                Streak++;
+                StreakTime=3.5f;
+                Record=Math.Max(Record,Streak);
+                Value += worth*Multiplier;
             }
             if (--Left[b.Island] == 0)
             {
                 string bonus = new[] { "Double yield", "Tailwind", "Quickpluck" }[b.Island];
-                Notify(bonus + " unlocked" + (Remaining > 0 ? "   +1 key" : ""), "cleared");
+                Notify(bonus + (NoteCount>0 ? "   ·   Follow the gold notes" : Remaining>0?"   +1 key":""), "cleared");
             }
         }
 
@@ -267,7 +411,26 @@ namespace Cloudbell
             {
                 float x = MillX, z = MillZ;
                 string name = "Stall";
-                if (Ready && Island == 0)
+                if (Encore)
+                {
+                    name = Echoes.Count==0 ? "Beacon" : "Echo";
+                    x=0; z=5.2f;
+                    float best=float.MaxValue;
+                    foreach (int id in Echoes)
+                    {
+                        float range=Distance(X-EchoX(id),Z-EchoZ(id));
+                        if (range>=best) continue;
+                        best=range;
+                        x=EchoX(id); z=EchoZ(id);
+                    }
+                }
+                else if (Song)
+                {
+                    name = "Note";
+                    x = NoteX;
+                    z = NoteZ;
+                }
+                else if (Ready && Island == 0)
                 {
                     name = "Beacon";
                     x = 0;
@@ -275,7 +438,7 @@ namespace Cloudbell
                 }
                 else if (Left[Island] == 0 && Bag == 0)
                 {
-                    int side = Island == 1 ? -1 : Island == 2 ? 1 : Left[1] == 0 || (Open[2] && Left[2] > 0) ? 1 : -1;
+                    int side = Island == 1 ? -1 : Island == 2 ? 1 : Complete(1) || (Open[2] && !Complete(2)) ? 1 : -1;
                     x = side * (Island == 0 ? 16 : 10);
                     z = 0;
                     name = "Bridge";
@@ -305,13 +468,19 @@ namespace Cloudbell
         {
             get
             {
-                if (Ready && Island != 0) return "Cross back to Rosewind";
-                if (Ready) return Distance(X,Z-7.8f)<3.7f ? "E   Ring the weather beacon" : "Return to the beacon on Rosewind";
+                if (Encore)
+                {
+                    if (Echoes.Count>0) return "Collect all echoes in the shortest distance";
+                    return Distance(X,Z-5.2f)>1.35f ? "Return to the beacon" : "E   Finish the encore";
+                }
+                if (Song) return "Walk through the gold note   "+SongStep+" / "+NoteCount;
+                if (Ready && Island != 0) return "Cross back to "+Home;
+                if (Ready) return Distance(X,Z-7.8f)<3.7f ? "E   Ring the weather beacon" : "Return to the beacon on "+Home;
                 if (Bag == Capacity || (Left[Island] == 0 && Bag > 0)) return "Walk to the striped stall to sell";
                 int gate = X < 0 ? 1 : 2;
-                if (AtGate && !Open[gate]) return Keys > 0 ? "E   Unlock " + Islands[gate] : "Clear a meadow to earn a key";
-                if (Left[Island] == 0) return Island != 0 ? "Cross back to Rosewind" : Keys > 0 ? "Take a key to a locked bridge" : "Cross the open bridge";
-                return Charge == 10 ? "R   Release a 10-bell chord" : "Hold click or Space to gather";
+                if (AtGate && !Open[gate]) return Keys > 0 ? "E   Unlock " + IslandName(gate) : "Finish a meadow to earn a key";
+                if (Left[Island] == 0) return Island != 0 ? "Cross back to "+Home : Keys > 0 ? "Take a key to a locked bridge" : "Cross the open bridge";
+                return Charge == 10 ? "R   Release a "+(10+Chapter*4)+"-bell chord" : "Hold click or Space to gather";
             }
         }
 
@@ -320,32 +489,48 @@ namespace Cloudbell
 
         public string Save()
         {
-            var state = new[] {Coins,Bag,Value,Charge,Open[1]?1:0,Open[2]?1:0,Won?1:0}.Concat(Levels);
-            return string.Join(",",state) + ":" + new string(Field.Select(b => b.Picked ? '1' : '0').ToArray());
+            var state = new[] {Coins,Bag,Value,Charge,Open[1]?1:0,Open[2]?1:0,Won||Encore?1:0}.Concat(Levels)
+                .Concat(new[]{Chapter,Record,ReachGifts,BagGifts}).Concat(Notes).Concat(BestLoops);
+            return string.Join(",",state) + ":" + new string(Field.Select(b => b.Picked ? '1' : b.Frozen ? '2' : '0').ToArray());
         }
 
         public static Garden Load(string save)
         {
-            var g = new Garden();
-            if (string.IsNullOrEmpty(save)) return g;
+            if (string.IsNullOrEmpty(save)) return new Garden();
             var parts = save.Split(':');
-            if (parts.Length != 2 || parts[1].Length != g.Field.Count) return g;
+            if (parts.Length != 2) return new Garden();
             var values = parts[0].Split(',');
-            int[] n = new int[11];
-            if (values.Length != n.Length) return g;
-            for (int i=0; i<n.Length; i++)
-                if (!int.TryParse(values[i],NumberStyles.None,CultureInfo.InvariantCulture,out n[i])) return g;
+            int[] n = new int[23];
+            // The original three-island release has eleven fields.
+            if (values.Length != 11 && values.Length != 18 && values.Length != n.Length) return new Garden();
+            for (int i=0; i<values.Length; i++)
+                if (!int.TryParse(values[i],NumberStyles.None,CultureInfo.InvariantCulture,out n[i])) return new Garden();
+            if (n[11]>=Regions.Length || n[13]>n[11] || n[14]!=n[11]-n[13]) return new Garden();
+            var g = new Garden(n[11]);
+            if (parts[1].Length!=g.Field.Count || n[3]>10 || n[4]>1 || n[5]>1 || n[6]>1) return new Garden();
             for (int i=0; i<4; i++)
-                if (n[i+7] > Prices[i].Length) return g;
+                if (n[i+7] > Prices[i].Length) return new Garden();
             Array.Copy(n,7,g.Levels,0,4);
+            g.Record=n[12]; g.ReachGifts=n[13]; g.BagGifts=n[14];
+            Array.Copy(n,15,g.Notes,0,3);
+            Array.Copy(n,18,g.BestLoops,0,5);
+            if (g.Notes.Any(v=>v>g.NoteCount) || n[1]>g.Capacity) return new Garden();
             g.Coins=n[0]; g.Bag=n[1]; g.Value=n[2]; g.Charge=n[3];
             g.Open[1]=n[4]==1; g.Open[2]=n[5]==1; g.Won=n[6]==1;
             for (int i=0; i<g.Field.Count; i++)
             {
-                if (parts[1][i]!='1') continue;
+                if (parts[1][i]=='0')
+                {
+                    g.Field[i].Frozen=false;
+                    continue;
+                }
+                if (parts[1][i]=='2' && g.Field[i].Frozen) continue;
+                if (parts[1][i]!='1') return new Garden();
+                if (!g.Open[g.Field[i].Island]) return new Garden();
                 g.Field[i].Picked = true;
                 g.Left[g.Field[i].Island]--;
             }
+            if (g.Keys<0 || (g.Won && !g.Ready)) return new Garden();
             return g;
         }
     }
