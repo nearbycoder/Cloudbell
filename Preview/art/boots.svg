@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <title>Wind boots</title>
+  <defs>
+    <linearGradient id="boots-leather" x1=".2" x2=".5" y2="1">
+      <stop stop-color="#98402a"/>
+      <stop offset=".5" stop-color="#ef8241"/>
+      <stop offset="1" stop-color="#a43827"/>
+    </linearGradient>
+    <linearGradient id="boots-cuff" x2=".3" y2="1">
+      <stop stop-color="#89ffe0"/>
+      <stop offset=".42" stop-color="#17ceb6"/>
+      <stop offset="1" stop-color="#078193"/>
+    </linearGradient>
+    <linearGradient id="boots-wing" x2=".2" y2="1">
+      <stop stop-color="#fffdea"/>
+      <stop offset=".66" stop-color="#ffe59b"/>
+      <stop offset="1" stop-color="#ffb623"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#98432d" stroke="#102b40" stroke-width="4.5" d="M28 68q46-3 60-6l2 11q-7 10-35 11l-8-3v5l-17 3Z"/>
+    <path fill="url(#boots-leather)" stroke="#102b40" stroke-width="4.5" d="m27 24 34-6-1 20q0 11 13 11 15 0 16 17-9 11-31 10l-12-3-18 4-1-15 6-12Z"/>
+    <path fill="#ffc345" stroke="#903624" stroke-width="2.5" d="M74 51q12 0 13 14-5 6-15 7-6-10 2-21Z"/>
+    <path fill="#fff8b1" d="M75 53q8 1 9 9-3-4-10-4Z"/>
+    <path fill="#ff5340" stroke="#712722" stroke-width="2.5" d="m39 48 20-8 5 8-21 10Z"/>
+    <path fill="none" stroke="#ffda72" stroke-width="3" d="m49 35 8-3m-6 9 6-2m-5 15 9 4"/>
+    <path fill="#ffc433" stroke="#102b40" stroke-width="4" d="m26 15 38-6v17l-35 7Z"/>
+    <path fill="url(#boots-cuff)" stroke="#102b40" stroke-width="4" d="M22 13Q36 14 65 6l2 13q-18 6-42 6Z"/>
+    <path fill="none" stroke="#b4ffec" stroke-width="3" d="m30 17 13-1m7-2 3-.5"/>
+    <path fill="url(#boots-wing)" stroke="#102b40" stroke-width="4.5" d="M45 59Q24 68 14 56l8-1Q8 53 7 41l10 2Q6 37 5 23q10 7 25 9 14 2 15 27Z"/>
+    <path fill="#ef9626" d="M14 32q8 6 22 15l-6-8Zm0 15 18 7-3-5Z"/>
+    <circle cx="42" cy="54" r="11" fill="#ffbe2a" stroke="#102b40" stroke-width="4"/>
+    <path fill="#00bea9" stroke="#83402a" stroke-width="2" d="m42 46 6 8-6 8-6-8Z"/>
+    <path fill="#b7ffed" d="m42 48 4 6h-8Z"/>
+    <path fill="none" stroke="#ffbd50" stroke-width="3" d="m32 72 13-3q17 5 30 0"/>
+    <path fill="none" stroke="#e68440" stroke-width="2" d="m33 81 8-1m28-1 8-2"/>
+  </g>
+</svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <title>Gold echo note</title>
+  <defs>
+    <linearGradient id="note-gold" x1=".25" x2=".6" y2="1">
+      <stop stop-color="#ffeb73"/>
+      <stop offset=".32" stop-color="#ffae23"/>
+      <stop offset=".65" stop-color="#ffda41"/>
+      <stop offset="1" stop-color="#f08318"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <g transform="rotate(7 48 48)">
+      <path fill="url(#note-gold)" stroke="#102b40" stroke-width="4.5" d="M43 54V13q0-8 8-7 5 0 9 5c9 10 24 7 23 31-7-7-18-6-26-11v35c0 20-34 32-42 15-7-15 12-29 28-27Z"/>
+      <path fill="#da691b" d="M19 79q20 4 36-16c3 16-28 32-36 16ZM55 18q10 11 25 14l1 6q-13-6-26-7Z"/>
+      <path fill="#fff5b3" d="M46 13q2-6 7 0v46l-7-5Z"/>
+      <path fill="none" stroke="#fffddd" stroke-width="4" d="M22 72q5-9 16-11m23-44q4 4 9 5"/>
+      <path fill="none" stroke="#ffda5b" stroke-width="2" d="M33 82q7-1 12-6"/>
+    </g>
+    <path fill="#fff4a5" stroke="#102b40" stroke-width="3.5" d="M22 14q2 14 13 16-11 2-13 16-2-14-13-16 11-2 13-16Zm51 39q2 12 12 14-10 2-12 14-2-12-12-14 10-2 12-14Z"/>
+    <path fill="#ffb720" d="m22 23 4 7-4 7-4-7Zm51 38 4 6-4 6-4-6Z"/>
+  </g>
+</svg>

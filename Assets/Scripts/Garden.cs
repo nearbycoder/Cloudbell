@@ -47,7 +47,7 @@ namespace Cloudbell
         public readonly List<int> Harvest = new List<int>();
         public readonly List<int> Thawed = new List<int>();
         public readonly List<string> Sounds = new List<string>();
-        public float X, Z = -6.6f, Yaw, Pitch = 15, BeeX, BeeZ;
+        public float X, Z = -6.6f, Yaw, Pitch = 9, BeeX, BeeZ;
         public int Coins, Bag, Value, Charge;
         public bool Won, Dirty;
         public string Message = "";
@@ -69,6 +69,9 @@ namespace Cloudbell
         public int Streak, Record, ReachGifts, BagGifts;
         public float StreakTime, Stride;
         public int Capacity => 10 + Levels[1] * 10 + BagGifts * 12;
+        public float Reach => 3.95f + Levels[0]*.75f + ReachGifts*.55f;
+        public int Target => Encore || Won || Bag == Capacity || Left[Island] == 0 ? -1 :
+            FindTarget((float)Math.Sin(Yaw*Rad), (float)Math.Cos(Yaw*Rad), false);
         public int NoteCount => Chapter == 0 ? 0 : Chapter + 2;
         public bool Complete(int island) => Left[island] == 0 && Notes[island] == NoteCount;
         public bool Song => Left[Island] == 0 && !Complete(Island);
@@ -98,7 +101,7 @@ namespace Cloudbell
         public string Progress => IslandName(Island) + "   " + (Total[Island] - Left[Island]) + " / " + Total[Island];
         public string Bonus => (Left[0] == 0 ? "Double yield   " : "") +
                                (Left[1] == 0 ? "Tailwind   " : "") + (Left[2] == 0 ? "Quickpluck" : "");
-        private float cooldown, messageTime, beeTime, songClock;
+        private float cooldown, messageTime, beeTime, songClock, walkSide, walkForward;
         private int beeTarget = -1;
         private const float Rad = (float)Math.PI / 180;
         private static readonly int[][] Prices = {
@@ -213,6 +216,9 @@ namespace Cloudbell
         static float Distance(float x, float z) => (float)Math.Sqrt(x*x + z*z);
         static float Clamp(float v, float low, float high) => Math.Min(high, Math.Max(low, v));
 
+        static readonly float[] TreeX = {-8,-5,5.7f,8.5f,7,3,-8};
+        static readonly float[] TreeZ = {4.4f,7.7f,7,3.2f,-5.3f,-8.5f,-3.8f};
+
         bool Walkable(float x, float z)
         {
             int island = x < -13 ? 1 : x > 13 ? 2 : 0;
@@ -222,6 +228,9 @@ namespace Cloudbell
             if (!Open[island] || Distance(local, z) > 9.8) return false;
             if (Distance(local + 4.5f, z - MillZ) < 1.68 || Distance(local,z - 7.8f) < (island == 0 ? 1.5f : 2.2f))
                 return false;
+            if (local*local+z*z > 49)
+                for (int i=0; i<TreeX.Length; i++)
+                    if (Distance(local-TreeX[i],z-TreeZ[i]) < .55f) return false;
             return true;
         }
 
@@ -233,7 +242,10 @@ namespace Cloudbell
             Dirty = true;
         }
 
-        public void Tick(float dt, float side, float forward, float lookX, float lookY, bool holding, bool use, bool burst)
+        public void StopMoving() => walkSide = walkForward = 0;
+
+        public void Tick(float dt, float side, float forward, float lookX, float lookY, bool holding, bool use,
+                         bool burst, bool sprint=false)
         {
             if (Won) return;
             Thawed.Clear();
@@ -245,9 +257,13 @@ namespace Cloudbell
             Pitch = Clamp(Pitch + lookY, -70, 84);
             float dx = (float)Math.Sin(Yaw * Rad);
             float dz = (float)Math.Cos(Yaw * Rad);
-            float step = dt * (4.8f + 1.2f * Levels[2] + (Left[1] == 0 ? 1.8f : 0)) / Math.Max(1, Distance(side,forward));
-            float nx = X + (dx*forward + dz*side)*step;
-            float nz = Z + (dz*forward - dx*side)*step;
+            float intensity = (sprint ? 1.45f : 1) / Math.Max(1, Distance(side,forward));
+            float response = 1-(float)Math.Exp(-dt*(side==0 && forward==0 ? 36 : 24));
+            walkSide += (side*intensity-walkSide)*response;
+            walkForward += (forward*intensity-walkForward)*response;
+            float step = dt * (4.8f + 1.2f * Levels[2] + (Left[1] == 0 ? 1.8f : 0));
+            float nx = X + (dx*walkForward + dz*walkSide)*step;
+            float nz = Z + (dz*walkForward - dx*walkSide)*step;
             float oldX=X, oldZ=Z;
             if (Walkable(nx,Z)) X = nx;
             if (Walkable(X,nz)) Z = nz;
@@ -297,35 +313,42 @@ namespace Cloudbell
             if (Levels[3] > 0) Fly(dt);
         }
 
-        // A charged chord gathers a full circle. Normal sweeps prioritize the sight line.
+        int FindTarget(float dx, float dz, bool chord)
+        {
+            float reach = Reach;
+            float aim = Clamp(.94f / (float)Math.Tan(Math.Max(1,Pitch)*Rad), .2f, reach);
+            float radius = chord ? (Chapter==4 ? 18 : 6) : reach;
+            int target = -1;
+            float best = float.MaxValue;
+            for (int j = 0; j < Field.Count; j++)
+            {
+                Bloom b = Field[j];
+                if (b.Picked || b.Island != Island || (Thawed.Count>0 && Thawed.Contains(j))) continue;
+                float x = b.X-X, z = b.Z-Z;
+                float range = x*x + z*z;
+                if (range > radius*radius) continue;
+                float along = x*dx + z*dz;
+                float across = Math.Abs(x*dz - z*dx);
+                if (!chord && range > 1.05f && (along < -.22f || across > .84f + Levels[0]*.68f + .14f*along))
+                    continue;
+                float score = chord ? range : across*1.45f + Math.Abs(aim-along);
+                if (score >= best) continue;
+                target = j;
+                best = score;
+            }
+            return target;
+        }
+
         bool Sweep(float dx, float dz, bool chord)
         {
             int tool = Levels[0];
-            float reach = 3.6f + tool*.75f + ReachGifts*.55f;
-            float aim = Clamp(.94f / (float)Math.Tan(Math.Max(1,Pitch)*Rad), .2f, reach);
             int count = tool == 0 ? 1 : tool == 1 ? 3 : tool == 2 ? 7 : 12;
             if (Chapter==2 && Streak>=8) count*=2;
             if (chord) count=10+Chapter*4;
             int before = Bag;
             for (int i = 0; i < count && Bag < Capacity; i++)
             {
-                int target = -1;
-                float best = float.MaxValue;
-                for (int j = 0; j < Field.Count; j++)
-                {
-                    Bloom b = Field[j];
-                    if (b.Picked || b.Island != Island || Thawed.Contains(j)) continue;
-                    float x = b.X-X, z = b.Z-Z;
-                    float along = x*dx + z*dz;
-                    float across = Math.Abs(x*dz - z*dx);
-                    float range = Distance(x,z);
-                    if (chord ? range > (Chapter==4?18:6) : range > reach || along < -.2f || across > .69f + tool*.68f + .09f*along)
-                        continue;
-                    float score = chord ? range : across*1.45f + Math.Abs(aim-along);
-                    if (score >= best) continue;
-                    target = j;
-                    best = score;
-                }
+                int target = FindTarget(dx,dz,chord);
                 if (target < 0) break;
                 if (Field[target].Frozen && !chord)
                 {
@@ -338,7 +361,7 @@ namespace Cloudbell
             if (Thawed.Count>0) Sounds.Add("ice");
             if (before == Bag && Thawed.Count==0) return false;
             if (!chord) Charge = Math.Min(10, Charge + Bag - before);
-            cooldown = (Left[2] == 0 ? .19f : .3f) - .04f * tool;
+            cooldown = (Left[2] == 0 ? .19f : .245f) - .032f * tool;
             if (before != Bag) Sounds.Add(chord ? "chord" : "pluck"+(Streak%5));
             if (Bag == Capacity) Sounds.Add("full");
             return true;
@@ -405,7 +428,7 @@ namespace Cloudbell
         }
 
         bool AtGate => Math.Abs(X) > 6 && Math.Abs(X) < 10 && Math.Abs(Z) < 3;
-        public string Compass
+        public (string Name, float X, float Z) Destination
         {
             get
             {
@@ -445,6 +468,8 @@ namespace Cloudbell
                 }
                 else if (Bag < Capacity && Left[Island] > 0)
                 {
+                    int target = Target;
+                    if (target>=0) return ("Bloom", Field[target].X, Field[target].Z);
                     float nearest = float.MaxValue;
                     foreach (var b in Field)
                     {
@@ -457,6 +482,14 @@ namespace Cloudbell
                     }
                     name = "Bloom";
                 }
+                return (name, x, z);
+            }
+        }
+        public string Compass
+        {
+            get
+            {
+                var (name, x, z) = Destination;
                 float turn = (float)Math.Atan2(x-X,z-Z)/Rad - Yaw;
                 turn = (turn + 900) % 360 - 180;
                 string distance = name + "  " + Math.Round(Distance(x-X,z-Z)) + " m";
@@ -491,6 +524,9 @@ namespace Cloudbell
         {
             var state = new[] {Coins,Bag,Value,Charge,Open[1]?1:0,Open[2]?1:0,Won||Encore?1:0}.Concat(Levels)
                 .Concat(new[]{Chapter,Record,ReachGifts,BagGifts}).Concat(Notes).Concat(BestLoops);
+            if (!Won && !Encore)
+                state = state.Concat(new[]{(int)Math.Round((X+40)*1000),(int)Math.Round((Z+10)*1000),
+                    (int)Math.Round(((Yaw+360)%360)*100)%36000,(int)Math.Round((Pitch+90)*100)});
             return string.Join(",",state) + ":" + new string(Field.Select(b => b.Picked ? '1' : b.Frozen ? '2' : '0').ToArray());
         }
 
@@ -500,9 +536,9 @@ namespace Cloudbell
             var parts = save.Split(':');
             if (parts.Length != 2) return new Garden();
             var values = parts[0].Split(',');
-            int[] n = new int[23];
+            int[] n = new int[27];
             // The original three-island release has eleven fields.
-            if (values.Length != 11 && values.Length != 18 && values.Length != n.Length) return new Garden();
+            if (values.Length != 11 && values.Length != 18 && values.Length != 23 && values.Length != n.Length) return new Garden();
             for (int i=0; i<values.Length; i++)
                 if (!int.TryParse(values[i],NumberStyles.None,CultureInfo.InvariantCulture,out n[i])) return new Garden();
             if (n[11]>=Regions.Length || n[13]>n[11] || n[14]!=n[11]-n[13]) return new Garden();
@@ -531,6 +567,15 @@ namespace Cloudbell
                 g.Left[g.Field[i].Island]--;
             }
             if (g.Keys<0 || (g.Won && !g.Ready)) return new Garden();
+            if (values.Length==n.Length && !g.Won)
+            {
+                float x=n[23]/1000f-40, z=n[24]/1000f-10;
+                if (g.Walkable(x,z) && n[25]<36000 && n[26]>=2000 && n[26]<=17400)
+                {
+                    g.X=x; g.Z=z; g.Yaw=n[25]/100f; g.Pitch=n[26]/100f-90;
+                }
+            }
+            g.BeeX=g.X; g.BeeZ=g.Z;
             return g;
         }
     }

@@ -43,7 +43,7 @@ def models():
         if blue:
             bloom('cone', '#1669E6', -.13, .414, .27, rx=180)
         else:
-            bloom('ball', '#F5364B', -.105, .444, .315)
+            bloom('ball', '#DF2346', -.105, .444, .315)
 
         # Lay each petal's long axis in the plane of the mouth.
         for i in range(5):
@@ -53,10 +53,12 @@ def models():
             if blue:
                 bloom('gem', '#27BDFF', -.007, .178, .268, x, z, .115, 90, angle)
             else:
-                bloom('ball', '#FF624D', -.012, .265, .186, x, z, .143, 90, angle)
+                bloom('ball', '#FE4D47', -.012, .275, .23, x, z, .149, 74, angle)
+                bloom('gem', '#FF9464', .04, .163, .135, x*1.24, z*1.24, .069, 80, angle)
 
         bloom('tube', '#6FFFF2' if blue else '#FFCF62', .028, .405, .055)
-        bloom('tube', '#1144A4' if blue else '#AD2046', .055, .309, .019)
-        bloom('tube', brass, .119, .045, .121)
-        bloom('ball', pearl, .186, .135, .135)
+        bloom('tube', '#1144A4' if blue else '#AE2846', .055, .331, .019)
+        bloom('tube', brass, .115, .051, .124)
+        bloom('ball', '#FFCA2C', .18, .15, .133)
+        bloom('gem', pearl, .201, .104, .143)
     return flowers

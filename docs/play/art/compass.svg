@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <title>Island compass</title>
+  <defs>
+    <linearGradient id="compass-brass" x2=".35" y2="1">
+      <stop stop-color="#fff28e"/>
+      <stop offset=".6" stop-color="#ffbf2f"/>
+      <stop offset="1" stop-color="#ec771f"/>
+    </linearGradient>
+    <linearGradient id="compass-sea" x2=".55" y2="1">
+      <stop stop-color="#0b5370"/>
+      <stop offset=".6" stop-color="#00838d"/>
+      <stop offset="1" stop-color="#1ed5b8"/>
+    </linearGradient>
+  </defs>
+  <circle cx="48" cy="16" r="9" fill="none" stroke="#102b40" stroke-width="9"/>
+  <circle cx="48" cy="16" r="9" fill="none" stroke="#ffca42" stroke-width="3.5"/>
+  <g transform="translate(1.9 4.5) scale(.96)" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="48" cy="54" r="37" stroke="#102b40" stroke-width="4.5" fill="url(#compass-brass)"/>
+    <circle cx="48" cy="54" r="29" stroke="#102b40" stroke-width="3.5" fill="url(#compass-sea)"/>
+    <path fill="none" stroke="#fffce1" stroke-width="3" d="M17 44q4-15 21-21m9-1h5"/>
+    <path fill="none" stroke="#ffd646" stroke-width="2.5" d="M48 86q19-1 27-16"/>
+    <path fill="#afffe8" d="m48 27 5 14-5-3-5 3Zm0 54-5-14 5 3 5-3Zm-27-27 14-5-3 5 3 5Zm54 0-14 5 3-5-3-5Z"/>
+    <g transform="rotate(44 48 54)">
+      <path fill="#fff8d1" d="M48 83 37 54h22Z"/>
+      <path fill="#ffca60" d="M48 83 37 54h11Z"/>
+      <path fill="#ff5245" d="M48 25 59 54H37Z"/>
+      <path fill="#bd2640" d="m48 25 11 29H48Z"/>
+      <path fill="none" stroke="#102b40" stroke-width="4" d="M48 25 59 54 48 83 37 54Z"/>
+      <circle cx="48" cy="54" r="7" fill="#ffcc39" stroke="#102b40" stroke-width="3.5"/>
+      <circle cx="46" cy="53" r="2.5" fill="#fffec8"/>
+    </g>
+  </g>
+</svg>

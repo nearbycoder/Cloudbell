@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <title>Charged chord</title>
+  <defs>
+    <linearGradient id="chord-enamel" x1=".3" x2=".65" y2="1">
+      <stop stop-color="#adffe5"/>
+      <stop offset=".4" stop-color="#25e4c7"/>
+      <stop offset=".78" stop-color="#0bb8b1"/>
+      <stop offset="1" stop-color="#057692"/>
+    </linearGradient>
+    <linearGradient id="chord-wave" x2=".5" y2="1">
+      <stop stop-color="#ffb72c"/>
+      <stop offset=".6" stop-color="#fff1a2"/>
+      <stop offset="1" stop-color="#ffae23"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(2 1) scale(.97)" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="url(#chord-wave)" stroke="#102b40" stroke-width="3.5" d="M25 39C2 55 13 85 60 74q15-3 21-9C75 86 32 99 9 76-2 63 2 45 25 39Z"/>
+    <path fill="url(#chord-enamel)" stroke="#102b40" stroke-width="4.5" d="M32 53V26q0-4 5-5L74 9q6-2 6 4v36c0 16-22 22-28 11-6-11 5-20 16-20V29l-24 8v25c0 17-30 23-31 7-1-9 9-17 19-16Z"/>
+    <path fill="#008995" d="M34 49V36l44-16v6L42 36v20Zm-17 21q16 3 25-11-1 11-12 15-10 3-13-4Zm37-13q17 4 24-12 1 10-9 15-9 4-15-3Z"/>
+    <path fill="none" stroke="#edffdb" stroke-width="3.5" d="m38 27 19-6m8-3 7-2M21 64q3-5 10-5m27-8q3-5 9-5"/>
+    <path fill="#ffda53" stroke="#102b40" stroke-width="3" d="M17 8q2 12 11 14-9 2-11 14Q15 24 6 22 15 20 17 8Zm64 52q2 13 11 15-9 2-11 14-2-12-12-14 10-2 12-15Z"/>
+    <path fill="#fffdda" d="m17 17 4 5-4 5-4-5Zm64 54 3 4-3 4-3-4Z"/>
+  </g>
+</svg>

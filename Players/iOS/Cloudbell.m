@@ -23,7 +23,9 @@
     }
     NSDictionary *types = @{
         @"html": @"text/html", @"js": @"text/javascript", @"wasm": @"application/wasm",
-        @"json": @"application/json", @"png": @"image/png", @"wav": @"audio/wav"
+        @"json": @"application/json", @"png": @"image/png", @"wav": @"audio/wav",
+        @"css": @"text/css", @"ttf": @"font/ttf", @"mp3": @"audio/mpeg",
+        @"jpg": @"image/jpeg", @"svg": @"image/svg+xml"
     };
     NSString *type = types[path.pathExtension] ?: @"application/octet-stream";
     NSURLResponse *response = [[NSURLResponse alloc] initWithURL:url MIMEType:type

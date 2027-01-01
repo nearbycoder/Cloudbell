@@ -17,6 +17,11 @@ public final class GameActivity extends Activity {
     private static String mimeType(String name) {
         if (name.endsWith(".wasm")) return "application/wasm";
         if (name.endsWith(".js")) return "text/javascript";
+        if (name.endsWith(".css")) return "text/css";
+        if (name.endsWith(".ttf")) return "font/ttf";
+        if (name.endsWith(".mp3")) return "audio/mpeg";
+        if (name.endsWith(".jpg")) return "image/jpeg";
+        if (name.endsWith(".svg")) return "image/svg+xml";
         if (name.endsWith(".html")) return "text/html";
         if (name.endsWith(".json")) return "application/json";
         if (name.endsWith(".wav")) return "audio/wav";

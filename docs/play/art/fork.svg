@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <title>Tuning fork</title>
+  <defs>
+    <linearGradient id="fork-gold" x2=".3" y2="1">
+      <stop stop-color="#fff38a"/>
+      <stop offset=".6" stop-color="#ffc039"/>
+      <stop offset="1" stop-color="#e77b1e"/>
+    </linearGradient>
+    <g id="fork-tip">
+      <rect x="24" y="12" width="16" height="15" rx="3" fill="#13c5b7" stroke="#102b40" stroke-width="4"/>
+      <path fill="#ffcf45" stroke="#102b40" stroke-width="2.5" d="M24 19v-4q0-3 3-3h10q3 0 3 3v4Z"/>
+      <path fill="none" stroke="#fff7b2" stroke-width="2" d="M27 15h6"/>
+      <path fill="#a8fff0" d="m32 20 4 3-4 3-4-3Z"/>
+    </g>
+  </defs>
+  <g transform="translate(-3) rotate(36 48 48)" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#d96931" stroke="#102b40" stroke-width="4" d="M40 54h16v39H40Z"/>
+    <path fill="#9a3a2a" d="M50 70h4v23H43q7-8 7-23Z"/>
+    <path fill="none" stroke="#712c2b" stroke-width="2.5" d="m43 80 10-5m-10 12 10-5"/>
+    <path fill="#ffbf32" stroke="#102b40" stroke-width="3.5" d="M38 61h20v12H38Zm1 28h18v5q0 3-3 3H42q-3 0-3-3Z"/>
+    <path fill="#12d6c0" d="M40 63h16v4H40Z"/>
+    <path fill="none" stroke="#fff7ac" stroke-width="2.5" d="M42 92h6"/>
+    <path fill="url(#fork-gold)" stroke="#102b40" stroke-width="4" d="M25 17h14v29h18V17h14v35q0 9-8 9H33q-8 0-8-9Z"/>
+    <path fill="#d4701d" d="M34 29h3v20l-4 6h32V29h4v23q0 7-6 7H33q-4 0-5-4h5Z"/>
+    <path fill="none" stroke="#fffad0" stroke-width="3" d="M29 29v18m32-18v18"/>
+    <use href="#fork-tip"/>
+    <use href="#fork-tip" x="32"/>
+    <path fill="#ffba25" stroke="#102b40" stroke-width="2" d="M45 37h6v10h-6Z"/>
+    <path fill="#10c9bd" stroke="#102b40" stroke-width="2.5" d="m48 20 6 11-6 10-6-10Z"/>
+    <path fill="#8fffe1" d="m48 23 4 8h-8Z"/>
+    <path fill="#0a8a94" d="M48 31h4l-4 7Z"/>
+    <circle cx="48" cy="54" r="11.5" fill="url(#fork-gold)" stroke="#102b40" stroke-width="3"/>
+    <path fill="#ff4946" stroke="#95312e" stroke-width="2" d="m48 46 7 8-7 8-7-8Z"/>
+    <path fill="#fffab8" d="m48 48 1 6h-6Z"/>
+  </g>
+</svg>

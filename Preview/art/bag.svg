@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <title>Bell satchel</title>
+  <defs>
+    <linearGradient id="bag-hide" x2=".2" y2="1">
+      <stop stop-color="#fd9950"/>
+      <stop offset="1" stop-color="#b74628"/>
+    </linearGradient>
+    <linearGradient id="bag-flap" x2=".25" y2="1">
+      <stop stop-color="#ff9b61"/>
+      <stop offset=".42" stop-color="#ff5744"/>
+      <stop offset="1" stop-color="#d92945"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(1 3) scale(.96) rotate(-7 48 48)" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#102b40" stroke-width="4.5">
+      <path fill="#dc6d33" d="M26 29V16Q26 5 38 5h15q13 0 13 11v13h-9V18q0-5-6-5H41q-6 0-6 5v11Z"/>
+      <path fill="#80402f" d="M22 22h49q10 0 11 14l5 34q1 11-9 12l-14 2H23Q8 84 8 71l2-34q1-15 12-15Z"/>
+      <path fill="#13c6b4" d="m70 49 14-4q4-1 5 4l1 17q0 6-6 8l-14 3Z"/>
+      <path fill="url(#bag-hide)" d="M12 33h54l9 36q2 15-12 15H20Q5 84 7 69Z"/>
+    </g>
+    <path fill="#ffbe5c" d="m13 40 6 3-4 26q-1 7 6 10-11-1-10-10Z"/>
+    <path fill="#822e28" d="M12 43h58l2 15q-27 16-62 2Z"/>
+    <path fill="#9a3824" d="m58 63 10-5 2 12q1 11-10 11H23q28-2 35-18Z"/>
+    <path fill="none" stroke="#ffba6b" stroke-width="2.5" stroke-dasharray="4 6" d="M22 75h39"/>
+    <path fill="url(#bag-flap)" stroke="#102b40" stroke-width="4.5" d="M23 22h48q-8 1-6 12l4 10q3 6-3 9-25 13-55 0-6-3-4-10l4-13q2-8 12-8Z"/>
+    <path fill="#d52c40" d="M62 28q-1 7 5 19l-3 5q-20 9-48 1 42-1 46-25Z"/>
+    <path fill="none" stroke="#ffd78c" stroke-width="3" d="M14 38q1-10 11-10h19m7 0h3"/>
+    <path fill="none" stroke="#ffab6f" stroke-width="2.5" d="m14 47 5 2m40-2-4 2"/>
+    <path fill="#ffc436" stroke="#102b40" stroke-width="3.5" d="M39 37 54 52 39 68 24 52Z"/>
+    <path fill="#fff3aa" d="m39 40 10 11H29Z"/>
+    <path fill="#05cdb8" stroke="#64352c" stroke-width="2" d="m39 45 7 7-7 8-7-8Z"/>
+    <path fill="#9affe5" d="m39 47 5 5h-9Z"/>
+    <path fill="#037a83" d="m76 63 11-5q4 13-10 15Z"/>
+    <path fill="none" stroke="#87ffdf" stroke-width="3" d="m77 53 7-2"/>
+    <circle cx="82" cy="61" r="3" fill="#ffd140" stroke="#102b40" stroke-width="1.5"/>
+    <path fill="none" stroke="#ffc974" stroke-width="2" d="M32 13q1-5 9-5h8"/>
+  </g>
+</svg>

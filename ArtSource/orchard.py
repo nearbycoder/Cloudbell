@@ -39,6 +39,20 @@ def models():
     add('ball','FF8994',(.64,5.41,.04),2.28,1.61,2.32)
     add('ball','FFAC9F',(-.5,5.44,-.25),1.62,1.26)
     add('ball','FFD2AE',(.43,5.98,-.16),1.23,.68)
+    from random import Random
+    petals = Random(259)
+    canopies = [p for p in parts if p[0]=='ball' and p[5]>1.3]
+    for i in range(113):
+        _,_,x,y,z,sx,sy,sz,*_ = petals.choice(canopies)
+        angle = radians(i*137.5)
+        slope = petals.uniform(-.49,1.12)
+        height = y+sy*.46*sin(slope)
+        pos = (x+sx*.46*cos(angle)*cos(slope),height,z+sz*.46*sin(angle)*cos(slope))
+        w = petals.uniform(.16,.59)
+        colour = petals.choice(['F95465','FF8590','FFADA3','FFC39F'] if height>4 else ['FF546A','DD3E5B','FB6D77'])
+        add('gem',colour,pos,w,w*.78,w*.94,degrees(angle),i*38)
+        if i % 5 == 0:
+            add('gem','FFE4B5',(pos[0],height+w*.36,pos[2]),.12,.15,.14,i*22,22)
 
     # Helical boughs and brass seed bells
     parts = trees['fir'] = []

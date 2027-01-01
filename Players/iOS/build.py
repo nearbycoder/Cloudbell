@@ -31,8 +31,8 @@ with tempfile.TemporaryDirectory() as folder:
         icon.resize((size*scale, size*scale)).save(app / f"Icon{size}@{scale}x.png")
     info = dict(
         CFBundleDisplayName="Cloudbell", CFBundleName="Cloudbell", CFBundleExecutable="Cloudbell",
-        CFBundleIdentifier="com.nearbycoder.cloudbell", CFBundleVersion="1",
-        CFBundleShortVersionString="0.1.0", CFBundlePackageType="APPL",
+        CFBundleIdentifier="com.nearbycoder.cloudbell", CFBundleVersion="2",
+        CFBundleShortVersionString="0.2.0", CFBundlePackageType="APPL",
         CFBundleSupportedPlatforms=["iPhoneOS"], MinimumOSVersion="16.0",
         LSRequiresIPhoneOS=True, UIDeviceFamily=[1, 2], UIRequiresFullScreen=True,
         CFBundleIconFiles=["Icon60", "Icon76"], UILaunchScreen={},

@@ -10,6 +10,7 @@
   <ItemGroup>
     <Compile Include="../Assets/Scripts/Garden.cs" />
     <Content Include="../Assets/Resources/*" Exclude="../Assets/Resources/*.meta;../Assets/Resources/*.shader" Link="wwwroot/%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="index.html;main.js;three.module.js;Three-LICENSE.txt" Link="wwwroot/%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="index.html;*.js;*.css;*.ttf;*.txt;../docs/YoungSerif.ttf;../docs/YoungSerif-OFL.txt" Link="wwwroot/%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="art/*" Link="wwwroot/art/%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

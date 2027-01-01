@@ -8,7 +8,7 @@ using FingerTouch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 
 namespace Cloudbell
 {
-    public sealed class CloudbellGame : MonoBehaviour
+    public sealed partial class CloudbellGame : MonoBehaviour
     {
         [Serializable] class Placement
         {
@@ -22,22 +22,25 @@ namespace Cloudbell
             public Placement[] items = Array.Empty<Placement>();
         }
 
-        enum ScreenMode { Title, Play, Workshop, Pause, Finish }
+        enum ScreenMode { Title, Play, Pause, Finish }
+        enum Page { None, Workshop, Settings, Controls, ConfirmNewGame }
 
         const string SaveKey = "Cloudbell.v1";
-        static readonly Color Ink = new Color(.045f,.18f,.216f,.94f);
-        static readonly Color Gold = new Color(1,.8f,.32f);
         readonly Dictionary<string, Mesh> meshes = new Dictionary<string, Mesh>();
         readonly Dictionary<string, AudioClip> sounds = new Dictionary<string, AudioClip>();
         readonly List<Transform> flowers = new List<Transform>();
         readonly List<Transform> ice = new List<Transform>();
         readonly List<Transform> ships = new List<Transform>();
+        readonly List<GameObject> foliage = new List<GameObject>();
+        readonly List<GameObject> groundDetails = new List<GameObject>();
         readonly Transform[] locks = new Transform[2], tools = new Transform[Garden.Tools.Length];
         readonly Transform[] sparks = new Transform[60];
         readonly Vector3[] velocities = new Vector3[60];
         readonly float[] life = new float[60];
         int spark;
         ScreenMode mode;
+        Page page;
+        bool Playing => mode == ScreenMode.Play && page == Page.None;
         Garden g;
         Material material, petals, turf, grass;
         World world;
@@ -45,34 +48,46 @@ namespace Cloudbell
         Transform bee, flare, note, creature, landscape;
         readonly Transform[] weather = new Transform[90];
         readonly Transform[] echoes = new Transform[7];
-        AudioSource music, effects;
-        Texture2D title;
-        float swing;
-        bool muted;
+        AudioSource music, effects, ambience;
+        Texture2D title, cover;
+        float nextStep;
+        bool leftFoot;
+        int weatherCount;
+        float skyTime, walk, stroke = 1, strokeStrength, strokeDuration = 1, hitTime;
         static bool Mobile => Application.isMobilePlatform;
-        static float UiScale => Mathf.Min(Screen.width/1152f, Screen.height/720f);
         Vector2 stick;
-        bool touchGather;
+        bool gathering, waitForRelease;
 
         void OnEnable() => EnhancedTouchSupport.Enable();
-        void OnDisable() => EnhancedTouchSupport.Disable();
+        void OnDisable()
+        {
+            FlushSettings();
+            EnhancedTouchSupport.Disable();
+        }
 
         void Awake()
         {
             g = Garden.Load(PlayerPrefs.GetString(SaveKey));
+            settings = Settings.Load();
             eye = gameObject.AddComponent<Camera>();
             eye.nearClipPlane = .035f;
             eye.farClipPlane = 140;
-            eye.fieldOfView = 65;
             gameObject.AddComponent<AudioListener>();
             music = gameObject.AddComponent<AudioSource>();
             music.loop = true;
-            music.volume = .45f;
             effects = gameObject.AddComponent<AudioSource>();
+            ambience = gameObject.AddComponent<AudioSource>();
+            ambience.loop = true;
+            QualitySettings.vSyncCount = 0;
+            ApplySettings();
             foreach (string key in new[]{"pluck0","pluck1","pluck2","pluck3","pluck4","sell","upgrade",
                 "full","cleared","opened","win","chord","ice","note1","note2","note3","note4","note5","note6"})
                 sounds[key] = Resources.Load<AudioClip>(key);
+            foreach (string key in new[]{"select","back","miss","combo","bridgeStep","ready","bee","fork","fan","horn","lyre"})
+                sounds[key] = Resources.Load<AudioClip>("Sound/"+key);
             title = Resources.Load<Texture2D>("title");
+            cover = Resources.Load<Texture2D>(Screen.width>Screen.height ? "skygarden" : "skygarden-tall");
+            star = MakeStar();
             material = new Material(Resources.Load<Shader>("Sun"));
             petals = new Material(material);
             petals.SetFloat("_Breeze",1);
@@ -83,8 +98,11 @@ namespace Cloudbell
             grass.SetFloat("_Surface",2);
             grass.SetFloat("_Breeze",2);
             RenderSettings.skybox = new Material(Resources.Load<Shader>("Sky"));
+            RenderSettings.skybox.SetTexture("_CloudSea",Resources.Load<Texture2D>("cloudsea"));
             LoadWorld();
-            SetMode(ScreenMode.Title);
+            UpdateLayout();
+            Navigate(ScreenMode.Title);
+            Animate(0);
         }
 
         void LoadWorld()
@@ -111,7 +129,7 @@ namespace Cloudbell
             }
             for (int i=0; i<tools.Length; i++)
             {
-                tools[i] = Place(Garden.Tools[i],0,0,0,0,.64f);
+                tools[i] = Place(Garden.Tools[i],0,0,0);
                 tools[i].SetParent(transform,false);
             }
             for (int i=0; i<weather.Length; i++)
@@ -126,19 +144,37 @@ namespace Cloudbell
 
         void BuildRegion()
         {
-            if (landscape) Destroy(landscape.gameObject);
+            if (landscape)
+            {
+                landscape.gameObject.SetActive(false);
+                Destroy(landscape.gameObject);
+            }
             landscape = new GameObject(g.Region).transform;
             ships.Clear();
             flowers.Clear();
             ice.Clear();
+            foliage.Clear();
+            groundDetails.Clear();
+            ClearSparks();
             music.clip = Resources.Load<AudioClip>(g.Chapter==0 ? "music" : "music"+g.Chapter);
+            music.Play();
+            ambience.clip = Resources.Load<AudioClip>("Sound/wind"+g.Chapter);
+            ambience.Play();
+            sounds["step"] = Resources.Load<AudioClip>("Sound/step"+g.Chapter);
+            sounds["scuff"] = Resources.Load<AudioClip>("Sound/scuff"+g.Chapter);
             Shader.SetGlobalFloat("_CloudRegion",g.Chapter);
             foreach (var item in world.items)
             {
                 Transform prop = Place(item.name,item.x,item.y,item.z,item.yaw,item.scale);
                 if (item.name == "ship") ships.Add(prop);
                 if (item.name.StartsWith("island")) prop.GetComponent<MeshRenderer>().sharedMaterial=turf;
-                if (item.name == "grass") prop.GetComponent<MeshRenderer>().sharedMaterial=grass;
+                if (item.name == "grass")
+                {
+                    prop.GetComponent<MeshRenderer>().sharedMaterial = grass;
+                    groundDetails.Add(prop.gameObject);
+                }
+                if (item.name == "fern" || item.name == "tuft" || item.name == "daisy" || item.name == "stones")
+                    foliage.Add(prop.gameObject);
             }
             for (int i=0; i<g.Field.Count; i++)
             {
@@ -146,9 +182,11 @@ namespace Cloudbell
                 Transform flower = Place(Garden.Flowers[b.Island],b.X,0,b.Z,i*137,.92f+i%6*.031f);
                 flower.GetComponent<MeshRenderer>().sharedMaterial = petals;
                 flowers.Add(flower);
-                ice.Add(b.Frozen ? Place("ice",b.X,0,b.Z) : null);
+                ice.Add(b.Frozen && !b.Picked ? Place("ice",b.X,0,b.Z) : null);
                 Transform shadow=Place("shade",b.X,0,b.Z,0,.72f);
                 shadow.SetParent(flower,true);
+                groundDetails.Add(shadow.gameObject);
+                flower.gameObject.SetActive(!b.Picked);
             }
             note = Place("note",0,1,0);
             for (int i=0; i<echoes.Length; i++) echoes[i]=Place("note",0,1,0);
@@ -157,6 +195,7 @@ namespace Cloudbell
             locks[1] = Place("lock",9.5f,0,0,90);
             bee = Place("bee",0,0,0);
             flare = Place("flare",0,8,7.8f);
+            ApplyDetail();
         }
 
         Transform Place(string name, float x, float y, float z, float yaw=0, float size=1)
@@ -174,317 +213,318 @@ namespace Cloudbell
 
         void Refresh()
         {
-            for (int i=0; i<flowers.Count; i++)
-            {
-                flowers[i].gameObject.SetActive(!g.Field[i].Picked);
-                if (ice[i]) ice[i].gameObject.SetActive(g.Field[i].Frozen && !g.Field[i].Picked);
-            }
             for (int i=0; i<2; i++) locks[i].gameObject.SetActive(!g.Open[i+1]);
             bee.gameObject.SetActive(g.Levels[3]>0);
             flare.gameObject.SetActive(g.Won);
-            for (int i=0; i<tools.Length; i++) tools[i].gameObject.SetActive(mode==ScreenMode.Play && !g.Encore && i==g.Levels[0]);
+            for (int i=0; i<tools.Length; i++)
+                tools[i].gameObject.SetActive(Playing && !g.Encore && i==g.Levels[0]);
         }
 
-        void Sail(bool reach)
+        void SaveGame()
         {
-            g=g.Sail(reach);
-            PlayerPrefs.SetString(SaveKey,g.Save());
+            PlayerPrefs.SetString(SaveKey, g.Save());
             PlayerPrefs.Save();
-            music.Stop();
-            BuildRegion();
-            SetMode(ScreenMode.Play);
+            g.Dirty = false;
         }
 
-        void SetMode(ScreenMode next)
+        void StartVoyage(Garden next)
         {
-            mode=next;
-            Cursor.lockState = !Mobile && mode == ScreenMode.Play ? CursorLockMode.Locked : CursorLockMode.None;
-            Cursor.visible = mode != ScreenMode.Play;
-            if (next != ScreenMode.Title && !music.isPlaying) music.Play();
+            g = next;
+            SaveGame();
+            BuildRegion();
+            Navigate(ScreenMode.Play);
+        }
+
+        void ReturnToTitle()
+        {
+            SaveGame();
+            // An unfinished encore saves the cleared voyage, never a partial route.
+            if (g.Encore) g = Garden.Load(PlayerPrefs.GetString(SaveKey));
+            Navigate(ScreenMode.Title);
+        }
+
+        // Keep the underlying screen while a page is open. Escape and Back
+        // then lead to the same place, including the Tab shortcut from play.
+        void Navigate(ScreenMode next, Page overlay = Page.None)
+        {
+            if (Playing && !g.Won) SaveGame();
+            g.StopMoving();
+            nextStep = g.Stride+.72f;
+            mode = next;
+            page = overlay;
+            ApplyMix();
+            ResetMenuInput();
+            FlushSettings();
+            stick = Vector2.zero;
+            gathering = false;
+            waitForRelease = Down(Key.Space) || Mouse.current?.leftButton.isPressed == true;
+            stroke = 1;
+            walk = hitTime = 0;
+            Cursor.lockState = !Mobile && Playing ? CursorLockMode.Locked : CursorLockMode.None;
+            Cursor.visible = !Playing;
             Refresh();
+        }
+
+        void Back()
+        {
+            effects.PlayOneShot(sounds["back"]);
+            if (page != Page.None) Navigate(mode);
+            else if (mode == ScreenMode.Play) Navigate(ScreenMode.Pause);
+            else if (mode == ScreenMode.Pause) Navigate(ScreenMode.Play);
+            else if (mode == ScreenMode.Finish) ReturnToTitle();
         }
 
         void OnApplicationFocus(bool focused)
         {
-            if (!focused && mode==ScreenMode.Play) SetMode(ScreenMode.Pause);
+            AudioListener.pause = !focused;
+            if (focused) return;
+            if (Playing) Navigate(ScreenMode.Pause);
+            ResetMenuInput();
+            FlushSettings();
+        }
+
+        void OnApplicationPause(bool paused)
+        {
+            OnApplicationFocus(!paused);
         }
 
         static bool Pressed(Key key) => Keyboard.current?[key].wasPressedThisFrame == true;
         static bool Down(Key key) => Keyboard.current?[key].isPressed == true;
         static float Axis(Key plus, Key minus) => (Down(plus)?1:0) - (Down(minus)?1:0);
 
-        void ToggleSound()
+        void ReadTouches(ref Vector2 look, ref bool use, ref bool chord, ref bool held, ref bool pressed)
         {
-            muted=!muted;
-            music.mute = effects.mute = muted;
-        }
-
-        void ReadTouches(ref Vector2 look, ref bool use, ref bool chord)
-        {
-            float scale = UiScale;
-            float width = Screen.width / scale;
             stick = Vector2.zero;
-            touchGather = false;
             foreach (var touch in FingerTouch.activeTouches)
             {
                 if (!touch.inProgress) continue;
-                Vector2 start = touch.startScreenPosition / scale;
-                bool tap = touch.began;
-                if (start.y > Screen.height/scale - 116)
+                Vector2 start = UiPoint(touch.startScreenPosition);
+                if (IslandBox.Contains(start) || InventoryBox.Contains(start))
                 {
-                    if (tap && start.x < 330) SetMode(ScreenMode.Pause);
-                    if (tap && start.x > width-330) SetMode(ScreenMode.Workshop);
+                    if (!touch.began) continue;
+                    if (IslandBox.Contains(start)) Navigate(ScreenMode.Pause);
+                    else Navigate(ScreenMode.Play, Page.Workshop);
+                    return;
                 }
-                else if (start.x > width-345 && start.y < 206)
+                if (!g.Encore && GatherBox.Contains(start))
                 {
-                    if (start.y < 114) touchGather = true;
-                    else if (start.x > width-176) use |= tap;
-                    else chord |= tap;
+                    held = true;
+                    pressed |= touch.began;
                 }
-                else if (start.x < width*.42f)
-                    stick = Vector2.ClampMagnitude((touch.screenPosition/scale-start)/85,1);
-                else if (!tap)
-                    look += touch.delta * (.19f/scale);
+                else if (UseBox.Contains(start)) use |= touch.began;
+                else if (!g.Encore && ChordBox.Contains(start)) chord |= touch.began;
+                else if (start.x < uiWidth * .42f)
+                    stick = Vector2.ClampMagnitude((touch.screenPosition-touch.startScreenPosition)/(72*uiScale), 1);
+                else if (!touch.began)
+                    look += touch.delta * (.19f/uiScale);
             }
+        }
+
+        void Play(float dt)
+        {
+            var mouse = Mouse.current;
+            Vector2 look = (mouse?.delta.ReadValue() ?? Vector2.zero) * .115f;
+            bool use = Pressed(Key.E), chord = Pressed(Key.R) || mouse?.rightButton.wasPressedThisFrame == true;
+            bool held = Down(Key.Space) || mouse?.leftButton.isPressed == true;
+            bool pressed = Pressed(Key.Space) || mouse?.leftButton.wasPressedThisFrame == true;
+            if (Mobile) ReadTouches(ref look, ref use, ref chord, ref held, ref pressed);
+            if (!Playing) return;
+
+            if (!held) waitForRelease = false;
+            if (!waitForRelease && !g.Encore)
+            {
+                if (settings.ToggleGather)
+                {
+                    if (pressed) gathering = !gathering;
+                }
+                else gathering = held;
+                if (pressed && gathering && g.Bag < g.Capacity) StartStroke(.28f, .24f);
+            }
+
+            float lookX = look.x + Axis(Key.RightArrow, Key.LeftArrow) * 110 * dt;
+            float lookY = -look.y + Axis(Key.DownArrow, Key.UpArrow) * 85 * dt;
+            float sensitivity = settings.Sensitivity / 100f;
+            float stride = g.Stride;
+            int charge = g.Charge, multiplier = g.Multiplier, coins = g.Coins;
+            bool running = Down(Key.LeftShift) || Down(Key.RightShift);
+            if (Pressed(Key.F))
+            {
+                var destination = g.Destination;
+                g.Yaw = Mathf.Atan2(destination.X-g.X, destination.Z-g.Z)*Mathf.Rad2Deg;
+                g.Pitch = 15;
+            }
+            g.Tick(dt, Axis(Key.D,Key.A)+stick.x, Axis(Key.W,Key.S)+stick.y,
+                lookX*sensitivity, lookY*sensitivity*(settings.InvertY ? -1 : 1), gathering, use, chord, running);
+            if (g.Stride >= nextStep)
+            {
+                nextStep = g.Stride+(running ? 1.94f : 1.63f);
+                leftFoot = !leftFoot;
+                bool bridge = Mathf.Abs(g.X)>10 && Mathf.Abs(g.X)<16;
+                effects.PlayOneShot(sounds[bridge ? "bridgeStep" : leftFoot ? "step" : "scuff"],.85f);
+            }
+            if (g.Charge==10 && charge<10) effects.PlayOneShot(sounds["ready"]);
+            if (g.Multiplier>multiplier) effects.PlayOneShot(sounds["combo"]);
+            if (g.Coins>coins && g.Harvest.Count>0 && !g.Sounds.Contains("sell")) effects.PlayOneShot(sounds["bee"]);
+            if (pressed && gathering && g.Target<0 && g.Thawed.Count==0 && g.Harvest.Count==0)
+                effects.PlayOneShot(sounds["miss"]);
+            walk = Mathf.MoveTowards(walk, g.Stride > stride ? 1 : 0, dt*7);
+            if (g.Won) Navigate(ScreenMode.Finish);
         }
 
         void Update()
         {
-            float dt=Time.deltaTime;
+            UpdateLayout();
+            float dt = Time.deltaTime;
             if (Pressed(Key.M)) ToggleSound();
-            if (Pressed(Key.Escape) && mode!=ScreenMode.Title && mode!=ScreenMode.Finish)
-                SetMode(mode==ScreenMode.Play ? ScreenMode.Pause : ScreenMode.Play);
-            if (Pressed(Key.Tab) && (mode==ScreenMode.Workshop || mode==ScreenMode.Play))
-                SetMode(mode==ScreenMode.Play ? ScreenMode.Workshop : ScreenMode.Play);
-            if (mode==ScreenMode.Play)
-            {
-                Vector2 look = (Mouse.current?.delta.ReadValue() ?? Vector2.zero)*.14f;
-                bool use = Pressed(Key.E), chord = Pressed(Key.R);
-                if (Mobile) ReadTouches(ref look,ref use,ref chord);
-                float lookX = look.x + Axis(Key.RightArrow,Key.LeftArrow)*110*dt;
-                float lookY = -look.y + Axis(Key.DownArrow,Key.UpArrow)*85*dt;
-                bool gather = touchGather || Down(Key.Space) || Mouse.current?.leftButton.isPressed == true;
-                if (mode==ScreenMode.Play)
-                    g.Tick(dt,Axis(Key.D,Key.A)+stick.x,Axis(Key.W,Key.S)+stick.y,lookX,lookY,gather,use,chord);
-                if (g.Won) SetMode(ScreenMode.Finish);
-            }
+            if (Pressed(Key.Escape)) Back();
+            else if (Pressed(Key.Tab) && !g.Encore && (mode == ScreenMode.Play || mode == ScreenMode.Pause)
+                && (page == Page.None || page == Page.Workshop))
+                Navigate(mode, page == Page.Workshop ? Page.None : Page.Workshop);
+            else if (Playing) Play(dt);
+            else ReadMenuInput();
+
             foreach (int id in g.Harvest)
             {
-                for (int n=0; n<5; n++)
-                {
-                    spark=(spark+1)%sparks.Length;
-                    sparks[spark].position=flowers[id].position+Vector3.up*.72f;
-                    sparks[spark].gameObject.SetActive(true);
-                    velocities[spark]=UnityEngine.Random.insideUnitSphere*1.7f+Vector3.up*2;
-                    life[spark]=.48f;
-                }
+                flowers[id].gameObject.SetActive(false);
+                if (ice[id]) ice[id].gameObject.SetActive(false);
+                if (!settings.ReducedMotion) Scatter(flowers[id].position);
             }
             g.Harvest.Clear();
+            foreach (int id in g.Thawed)
+                if (ice[id]) ice[id].gameObject.SetActive(false);
+            g.Thawed.Clear();
+
             foreach (string sound in g.Sounds)
             {
-                if (sound.StartsWith("pluck") || sound=="chord" || sound=="ice") swing=1;
-                effects.PlayOneShot(sounds[sound]);
+                if (sound == "chord") StartStroke(1.35f, .42f);
+                else if (sound.StartsWith("pluck") || sound == "ice") StartStroke(1, .28f-.025f*g.Levels[0]);
+                if (sound.StartsWith("pluck")) effects.PlayOneShot(sounds[Garden.Tools[g.Levels[0]]]);
+                effects.PlayOneShot(sounds[sound],sound.StartsWith("pluck") ? .78f : .6f);
             }
             g.Sounds.Clear();
             if (g.Dirty)
             {
-                PlayerPrefs.SetString(SaveKey,g.Save());
-                PlayerPrefs.Save();
-                g.Dirty=false;
+                SaveGame();
                 Refresh();
             }
+            if (!pointerHeld) FlushSettings();
             Animate(dt);
+        }
+
+        void StartStroke(float strength, float seconds)
+        {
+            stroke = 0;
+            strokeStrength = strength;
+            strokeDuration = seconds;
+            if (strength >= 1) hitTime = seconds;
+        }
+
+        void AnimateTool(float dt, float bob)
+        {
+            stroke = Mathf.Min(1, stroke + dt/strokeDuration);
+            hitTime = Mathf.Max(0, hitTime - dt);
+            float swing = settings.ReducedMotion ? 0 : strokeStrength * Mathf.Sin(stroke * Mathf.PI);
+            float sweep = swing * Mathf.Cos(stroke * Mathf.PI);
+            float breath = settings.ReducedMotion ? 0 : Mathf.Sin(skyTime*1.85f);
+            float sway = bob * Mathf.Sin(g.Stride*1.2f);
+            float lift = bob * Mathf.Sin(g.Stride*2.4f);
+
+            // Work in view-relative units so the grip stays at the lower right at any FOV.
+            const float depth = .34f;
+            float halfHeight = depth * Mathf.Tan(eye.fieldOfView * .5f * Mathf.Deg2Rad);
+            float right = .63f * Mathf.Min(eye.aspect, 1.85f);
+            float fit = Mathf.Min(1, eye.aspect / 1.55f);
+            Transform tool = tools[g.Levels[0]];
+            tool.localScale = Vector3.one * (halfHeight * fit * (g.Levels[0] == 3 ? 1.43f : 1.7f));
+            tool.localPosition = new Vector3(
+                halfHeight * (right + .045f*sway - .22f*fit*swing),
+                halfHeight * (-1.15f + .022f*breath + .025f*lift + .16f*fit*sweep),
+                depth + halfHeight*.13f*swing);
+            tool.localRotation = Quaternion.Euler(24 + 30*swing - 12*sweep, -6 - 12*swing, 14 + 3*sway + 18*sweep);
+        }
+
+        void Scatter(Vector3 position)
+        {
+            int count = 2 + settings.Detail*2;
+            for (int n=0; n<count; n++)
+            {
+                spark = (spark+1)%sparks.Length;
+                sparks[spark].position = position + Vector3.up*.72f;
+                sparks[spark].gameObject.SetActive(true);
+                velocities[spark] = UnityEngine.Random.insideUnitSphere*1.7f + Vector3.up*2;
+                life[spark] = .48f;
+            }
+        }
+
+        void ClearSparks()
+        {
+            for (int i=0; i<sparks.Length; i++)
+            {
+                life[i] = 0;
+                sparks[i].gameObject.SetActive(false);
+            }
         }
 
         void Animate(float dt)
         {
-            float t=Time.time;
-            if (mode==ScreenMode.Title || mode==ScreenMode.Finish)
+            bool vista = mode == ScreenMode.Title || mode == ScreenMode.Finish;
+            float ambientDelta = settings.ReducedMotion || (!Playing && !vista) ? 0 : dt;
+            skyTime += ambientDelta;
+            Shader.SetGlobalFloat("_CloudTime", skyTime);
+            float t = skyTime;
+            if (vista)
             {
-                transform.position=new Vector3(5.7f,2.5f+.09f*Mathf.Sin(t),-5.9f);
-                transform.rotation=Quaternion.Euler(2,-24+3*Mathf.Sin(t*.22f),0);
+                // The gap between the mill and the southern cherry tree faces the beacon.
+                float yaw = WideTitle ? -26 : -2;
+                transform.position = new Vector3(.5f, 2.4f + .065f*Mathf.Sin(t*.72f), -5.65f);
+                transform.rotation = Quaternion.Euler(2, yaw + 2*Mathf.Sin(t*.16f), 0);
             }
             else
             {
-                transform.position=new Vector3(g.X,1.56f+.028f*Mathf.Sin(g.Stride*2.4f),g.Z);
-                transform.rotation=Quaternion.Euler(g.Pitch,g.Yaw,0);
+                float bob = settings.CameraBob && !settings.ReducedMotion ? walk : 0;
+                transform.position = new Vector3(g.X, 1.56f + .028f*bob*Mathf.Sin(g.Stride*2.4f), g.Z);
+                transform.rotation = Quaternion.Euler(g.Pitch, g.Yaw, 0);
+                if (Playing && !g.Encore) AnimateTool(dt, bob);
             }
-            swing=Mathf.Max(0,swing-dt*4);
-            Transform tool=tools[g.Levels[0]];
-            tool.localPosition=new Vector3(.36f+.022f*Mathf.Sin(g.Stride*1.2f),-.46f+.012f*Mathf.Sin(t*2),.56f);
-            tool.localRotation=Quaternion.Euler(32+swing*45,0,14+swing*16);
-            bee.position=new Vector3(g.BeeX,1.32f+.11f*Mathf.Sin(t*5),g.BeeZ);
-            bee.rotation=Quaternion.Euler(0,t*65,0);
-            flare.Rotate(0,dt*45,0);
+            bee.position = new Vector3(g.BeeX, 1.32f+.11f*Mathf.Sin(t*5), g.BeeZ);
+            bee.rotation = Quaternion.Euler(0,t*65,0);
+            flare.Rotate(0,ambientDelta*45,0);
             note.gameObject.SetActive(g.Song);
-            note.position=new Vector3(g.NoteX,.95f+.15f*Mathf.Sin(t*3.6f),g.NoteZ);
-            note.rotation=Quaternion.Euler(0,g.Yaw,0);
-            for (int i=0;i<echoes.Length;i++)
+            note.position = new Vector3(g.NoteX,.95f+.15f*Mathf.Sin(t*3.6f),g.NoteZ);
+            note.rotation = Quaternion.Euler(0,g.Yaw,0);
+            for (int i=0; i<echoes.Length; i++)
             {
-                bool visible=g.Encore && g.Echoes.Contains(i);
+                bool visible = g.Encore && g.Echoes.Contains(i);
                 echoes[i].gameObject.SetActive(visible);
                 if (!visible) continue;
-                echoes[i].position=new Vector3(g.EchoX(i),.92f+.13f*Mathf.Sin(t*3+i),g.EchoZ(i));
-                echoes[i].rotation=note.rotation;
+                echoes[i].position = new Vector3(g.EchoX(i),.92f+.13f*Mathf.Sin(t*3+i),g.EchoZ(i));
+                echoes[i].rotation = note.rotation;
             }
-            creature.position=new Vector3(31*Mathf.Sin(.12f*t),7+Mathf.Sin(t),24*Mathf.Cos(.12f*t));
-            creature.rotation=Quaternion.Euler(0,t*.12f*Mathf.Rad2Deg,6*Mathf.Cos(t));
-            for (int i=0;i<weather.Length;i++)
+            creature.position = new Vector3(31*Mathf.Sin(.12f*t),7+Mathf.Sin(t),24*Mathf.Cos(.12f*t));
+            creature.rotation = Quaternion.Euler(0,t*.12f*Mathf.Rad2Deg,6*Mathf.Cos(t));
+            Vector3 center = transform.position;
+            bool fall = g.Chapter == 2 || g.Chapter == 3;
+            for (int i=0; i<weatherCount; i++)
             {
-                bool fall=g.Chapter==2 || g.Chapter==3;
-                float y=(i*2.637f+t*(fall?1.12f:.41f))%8;
-                weather[i].position=new Vector3((i*41.713f+t*.37f-g.X+220)%22-11+g.X,
-                    fall?8-y:y,(i*9.749f+Mathf.Sin(t+i)-g.Z+220)%22-11+g.Z);
+                float y = (i*2.637f+t*(fall ? 1.12f : .41f))%8;
+                weather[i].position = new Vector3((i*41.713f+t*.37f-center.x+220)%22-11+center.x,
+                    fall ? 8-y : y, (i*9.749f+Mathf.Sin(t+i)-center.z+220)%22-11+center.z);
             }
             for (int i=0; i<ships.Count; i++)
             {
-                Vector3 p=ships[i].position;
-                p.y+=Mathf.Cos(t*.45f+i)*.24f*dt;
-                ships[i].position=p;
+                Vector3 p = ships[i].position;
+                p.y += Mathf.Cos(t*.45f+i)*.24f*ambientDelta;
+                ships[i].position = p;
             }
             for (int i=0; i<sparks.Length; i++)
             {
                 if (life[i]<=0) continue;
-                life[i]-=dt;
-                velocities[i].y-=dt*6;
-                sparks[i].position+=velocities[i]*dt;
-                sparks[i].localScale=Vector3.one*Mathf.Max(life[i]*2,0);
+                life[i] -= dt;
+                velocities[i].y -= dt*6;
+                sparks[i].position += velocities[i]*dt;
+                sparks[i].localScale = Vector3.one*Mathf.Max(life[i]*2,0);
                 if (life[i]<=0) sparks[i].gameObject.SetActive(false);
             }
-        }
-
-        static void Panel(Rect r,Color color)
-        {
-            GUI.color=color;
-            GUI.DrawTexture(r,Texture2D.whiteTexture);
-            GUI.color=Color.white;
-        }
-
-        static void Text(Rect r,string text,int size=20)
-        {
-            var style=new GUIStyle(GUI.skin.label){alignment=TextAnchor.MiddleCenter,fontSize=size,fontStyle=FontStyle.Bold};
-            style.normal.textColor=Color.white;
-            GUI.Label(r,text,style);
-        }
-
-        static bool Button(Rect r,string text,bool enabled=true)
-        {
-            Panel(r,enabled?Gold:new Color(.27f,.48f,.5f));
-            var style=new GUIStyle(GUI.skin.label){alignment=TextAnchor.MiddleCenter,fontSize=19,fontStyle=FontStyle.Bold};
-            style.normal.textColor=enabled?Ink:Color.white;
-            GUI.Label(r,text,style);
-            return enabled && GUI.Button(r,"",GUIStyle.none);
-        }
-
-        void OnGUI()
-        {
-            float scale=UiScale;
-            GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
-            float width=Screen.width/scale, height=Screen.height/scale;
-            float x=width/2, y=height/2;
-            if (mode==ScreenMode.Play)
-            {
-                Panel(new Rect(22,22,305,78),Ink);
-                Text(new Rect(22,27,305,34),g.Encore?g.LoopScore:g.Progress,g.Encore?16:20);
-                Text(new Rect(22,60,305,29),g.Status,16);
-                if (g.Streak>1)
-                {
-                    Panel(new Rect(x-118,y+58,236,36),Ink);
-                    Text(new Rect(x-118,y+58,236,36),g.Streak+" in a row   ×"+g.Multiplier,16);
-                    Panel(new Rect(x-118,y+91,236*g.StreakTime/3.5f,3),Gold);
-                }
-                Panel(new Rect(width-327,22,305,78),Ink);
-                Text(new Rect(width-327,27,305,34),g.Coins+" coins    /    "+g.Bag+" of "+g.Capacity+" bells");
-                Text(new Rect(width-327,60,305,29),Mobile?"Tap for Workshop":"Tab   Workshop      M   Sound",16);
-                if (Mobile)
-                {
-                    Text(new Rect(22,100,305,30),"Tap island to pause",17);
-                    Panel(new Rect(64,height-200,160,160),Ink);
-                    Text(new Rect(64,height-200,160,160),"Move");
-                    Panel(new Rect(135+stick.x*68,height-129-stick.y*68,18,18),Gold);
-                    Panel(new Rect(width-336,height-200,154,80),g.Charge==10?new Color(.13f,.55f,.45f):Ink);
-                    Text(new Rect(width-336,height-200,154,80),"Chord");
-                    Panel(new Rect(width-170,height-200,154,80),Ink);
-                    Text(new Rect(width-170,height-200,154,80),"Use");
-                    Panel(new Rect(width-336,height-108,320,90),Ink);
-                    Text(new Rect(width-336,height-108,320,90),"Gather",26);
-                }
-                Panel(new Rect(x-96,22,192,44),Ink);
-                Text(new Rect(x-96,22,192,44),g.Compass,17);
-                Panel(new Rect(x-4,y-4,8,8),Color.white);
-                Panel(new Rect(x-208,height-88,416,60),Ink);
-                Text(new Rect(x-208,height-83,416,42),Mobile?g.TouchHint:g.Hint,18);
-                Panel(new Rect(x-208,height-34,416*g.Charge/10f,6),Gold);
-                if (g.Message.Length>0)
-                {
-                    Panel(new Rect(x-218,115,436,45),Ink);
-                    Text(new Rect(x-218,115,436,45),g.Message,18);
-                }
-                return;
-            }
-            Panel(new Rect(0,0,width,height),new Color(.02f,.13f,.18f,.25f));
-            if (mode==ScreenMode.Title || mode==ScreenMode.Finish)
-            {
-                bool finished=mode==ScreenMode.Finish || g.Won;
-                GUI.DrawTexture(new Rect(x-350,y-290,700,222),title,ScaleMode.ScaleToFit);
-                Panel(new Rect(x-286,y-30,572,224),Ink);
-                if (finished && Button(new Rect(x-210,y+210,420,50),"Play encore   ·   "+g.Medal))
-                {
-                    g.StartEncore();
-                    SetMode(ScreenMode.Play);
-                    return;
-                }
-                if (finished && !g.Finale)
-                {
-                    Text(new Rect(x-280,y-18,560,48),"Set sail for "+g.NextRegion,27);
-                    Text(new Rect(x-280,y+35,560,36),Garden.Forecast[g.Chapter+1],16);
-                    Text(new Rect(x-280,y+72,560,28),"Choose a gift to keep for the remaining voyages",16);
-                    if (Button(new Rect(x-250,y+119,240,52),"+0.55 m reach")) Sail(true);
-                    if (Button(new Rect(x+10,y+119,240,52),"+12 bag space")) Sail(false);
-                    return;
-                }
-                Text(new Rect(x-280,y-18,560,48),finished?"All 15 islands sing again":g.Voyage,27);
-                Text(new Rect(x-280,y+35,560,30),finished?"Best streak "+g.Record+"   /   "+g.Coins+" coins":Garden.Forecast[g.Chapter],16);
-                Text(new Rect(x-280,y+72,560,28),Mobile?"Drag left side to move, right side to look. Hold Gather.":"WASD   Move     Mouse   Look     Space   Gather     Tab   Shop",16);
-                if (Button(new Rect(x-145,y+119,290,52),finished?"Play again":PlayerPrefs.HasKey(SaveKey)?"Continue":"Begin harvest"))
-                {
-                    if (finished) Sail(false);
-                    else SetMode(ScreenMode.Play);
-                }
-                return;
-            }
-            bool shop=mode==ScreenMode.Workshop;
-            Panel(new Rect(x-290,y-230,580,460),Ink);
-            Text(new Rect(x-270,y-215,540,55),shop?"Workshop   /   "+g.Coins+" coins":g.Voyage,24);
-            if (shop)
-            {
-                for (int i=0;i<4;i++)
-                {
-                    int cost=g.Cost(i);
-                    Rect row=new Rect(x-253,y-143+i*61,506,49);
-                    if (Button(row,g.Offer(i)+"     "+(cost==0?"MAX":cost+" coins"),cost>0 && cost<=g.Coins)) g.Buy(i);
-                }
-                Text(new Rect(x-255,y+102,510,32),g.Bonus,16);
-            }
-            else
-            {
-                Text(new Rect(x-270,y-161,540,32),g.Journal,16);
-                Text(new Rect(x-270,y+106,540,32),Garden.Forecast[g.Chapter],15);
-                if (Mobile)
-                {
-                    Text(new Rect(x-260,y-136,520,140),
-                        "Drag left to move and right to look. Hold Gather.\n\nUse opens bridges and rings the beacon.\n\nTap Chord when the gold bar fills.",18);
-                    if (Button(new Rect(x-150,y+45,300,53),muted?"Enable sound":"Mute sound")) ToggleSound();
-                }
-                else Text(new Rect(x-260,y-124,520,218),
-                    "WASD   Move     /     Mouse or arrows   Look\n\nHold click or Space   Gather     /     R   Chord\n\nE   Open bridge or ring beacon\n\nTab   Workshop     /     M   Toggle sound",18);
-            }
-            if (g.Encore && Button(new Rect(x-150,y+240,300,53),"Leave encore"))
-            {
-                g=Garden.Load(g.Save());
-                SetMode(ScreenMode.Finish);
-            }
-            if (Button(new Rect(x-150,y+150,300,53),"Return to meadow")) SetMode(ScreenMode.Play);
         }
     }
 }

@@ -1,139 +1,153 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cloudbell</title>
-<link rel="icon" href="title.png">
-<style>
-*{box-sizing:border-box}
-:root{font:600 clamp(13px,1.28vw,18px) system-ui,sans-serif;color:#fff7db;--ink:#113c48;--gold:#ffcf52}
-body{margin:0;overflow:hidden;user-select:none;background:#91dbee}
-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
-[hidden]{display:none!important}
-#front,#dialog{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-#front{background:linear-gradient(180deg,#07344424,transparent 42%,#0633386b 85%,#053836bd);justify-content:space-between;padding:6vh 0 5vh;text-shadow:0 2px 4px #00343b}
-#logo{width:min(64vw,88vh);filter:drop-shadow(0 5px 7px #1657695e) drop-shadow(0 0 2px #185058)}
-#intro{text-align:center;display:flex;flex-direction:column;align-items:center;gap:2vh}
-#goal{font: bold clamp(20px,3.6vh,38px) Georgia,serif}
-.controls{display:flex;gap:1.8em;justify-content:center;flex-wrap:wrap;margin-top:1em;align-items:center;font-size:.9rem}
-kbd{background:#fff6db;color:var(--ink);font:bold .87em system-ui;padding:.2em .48em;border-radius:.36em;margin-right:.45em;box-shadow:0 2px 0 #806a47;text-shadow:none}
-button{cursor:pointer;color:var(--ink);border:2px solid #fff09c;border-radius:3rem;font:800 1rem system-ui;background:var(--gold);padding:.82em 2.8em;box-shadow:0 4px 0 #ab5b29,0 7px 14px #14303650;transition:filter .15s, transform .15s}
-button:hover:enabled{filter:brightness(1.09);transform:translateY(-2px)}
-button:active:enabled{transform:translateY(2px)}
-button:disabled{cursor:default;opacity:.72}
-#start{font-size:1.13rem}
-.finished .controls,.touch .finished #touchHelp{display:none}
-#front:has(.finished){justify-content:center;gap:2vh}
-#front:has(.finished) #logo{width:min(60vw,60vh)}
-#encore,#leave{background:#124751;color:#fff4c9;padding:.6em 1.4em}
-#gift button{margin:.65em .25em;padding:.8em 1.2em}
-#summary,#journal,#record{color:#ffdc83}
-#journal{margin-bottom:1em}
-#record{margin-top:.75em}
-#voyage{color:#ffdc83}
-#combo,#arrival{position:absolute;left:50%;transform:translateX(-50%);text-align:center;overflow:hidden}
-#combo{top:59%;color:#ffdf8b;padding:.42em .85em;white-space:pre}
-#timer{position:absolute;left:0;bottom:0;width:100%;height:3px;background:var(--gold);transform-origin:left}
-#arrival{top:23%;animation:arrive 4.4s both}
-#welcome{color:var(--gold);font:bold 1.2em Georgia,serif}
-@keyframes arrive{0%,100%{opacity:0}8%,82%{opacity:1}}
-#toast:not([hidden])~#arrival,#combo:not([hidden])~#arrival{display:none}
-.touch #voyage,.touch #haul{display:none}
-.touch #arrival{top:32%;width:52%}
-#dialog{background:#04263280;backdrop-filter:blur(4px)}
-.panel{border:1px solid #ffedbf66;border-radius:1.4em;background:#0e3742f5;box-shadow:0 5px 18px #13435138;padding:1.6em;width:min(92vw,31em);text-align:center}
-h1{margin:0 0 .5em;font: bold 2.1rem Georgia,serif}
-#offers{display:grid;gap:.7em;margin:1.2em 0 .5em}
-#offers button{display:flex;align-items:center;justify-content:space-between;font-size:.9rem;padding:1em;border:none;border-radius:.8em;box-shadow:none}
-#offers button:disabled{background:#275966;color:#fff9eb}
-#resume{margin-top:1.2em}
-#instructions{line-height:2}
-#hud{position:absolute;inset:0;pointer-events:none}
-.pill{border-radius:1em;border:1px solid #ffffea50;background:#103846eb;box-shadow:0 3px 12px #0b353c40;padding:.67em 1.1em}
-#top{display:flex;align-items:flex-start;justify-content:space-between;position:absolute;inset:1.4em 1.5em auto}
-#island{font: bold 1.38em Georgia,serif;white-space:pre}
-small{display:block;font-size:.78em;margin:.46em 0 .1em;color:#b6ece1}
-#inventory{text-align:right;min-width:12em}
-#coins,#balance{color:var(--gold)}
-#compass,#hint,#toast{position:absolute;left:50%;transform:translateX(-50%);text-align:center}
-#compass{white-space:pre;top:1.55em;font-size:.92em}
-#hint{bottom:2em;border-radius:.85em;padding:.85em 1.45em;overflow:hidden;white-space:nowrap}
-#charge{height:5px;background:#ffd459;position:absolute;left:0;bottom:0}
-#toast{top:22%;color:#fff5ce;font-size:1.15em}
-#aim{width:10px;height:10px;background:white;border-radius:50%;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);box-shadow:0 1px 4px #003333}
-#sound{position:absolute;right:1.3em;bottom:1.3em;font-size:.78em}
-@media(max-width:660px){#compass{top:9em}#sound{display:none}.controls{gap:1em}}
-#touch,#touchHelp{display:none}
-#dialog .panel{max-height:96dvh;overflow:auto}
-body.touch{touch-action:none;-webkit-user-select:none}
-.touch #touchHelp{display:block;font-size:1rem;padding:0 1em}
-.touch .controls,.touch #sound,.touch #shortcuts{display:none}
-.touch #touch{display:block;position:absolute;inset:0;touch-action:none;pointer-events:auto}
-#touch button{position:absolute;right:15px;padding:.65em 1em;min-height:40px}
-#gather{bottom:16px;width:154px;font-size:1.15rem}
-#use,#chord,#shop,#pause,#mute{background:#103846eb;color:#fff9df;border-color:#fff9df77;box-shadow:none}
-#use,#chord{bottom:80px;width:72px}
-#touch #chord{right:97px}
-#chord:enabled{background:#197766;border-color:#ffcf52}
-#shop,#pause,#mute{top:72px}
-#touch #pause{left:15px;right:auto}
-#touch #mute{left:94px;right:auto}
-#pad{width:105px;aspect-ratio:1;position:absolute;bottom:18px;left:28px;border:2px solid #ffffff90;background:#10384670;border-radius:50%;display:grid;place-items:center}
-#pad span{width:47%;aspect-ratio:1;background:#fff8dcbb;border-radius:50%}
-.touch #top{inset:10px 14px auto}
-.touch #island{font:700 1em system-ui}
-.touch #inventory{min-width:0}
-.touch #compass{top:12px}
-.touch #toast{top:29%;font-size:1em}
-.touch #hint{white-space:normal;bottom:15px;max-width:42vw}
-@media(max-height:510px){
- #front{padding:2vh 0 4vh}
- .panel{padding:1em}
- #offers{gap:.45em;margin:.5em 0}
- #offers button{padding:.7em}
- #resume{margin-top:.7em}
- h1{font-size:1.45rem;margin-bottom:.25em}
-}
-@media(max-width:590px){
- .touch #compass{top:126px}
- .touch #hint{bottom:142px;max-width:90vw;width:max-content}
- .touch #top .pill{padding:.65em .6em}
- .touch #toast{top:34%;width:80%}
-}
-</style>
-</head><body>
-<section id="front">
-<img id="logo" alt="Cloudbell" src="title.png">
-<div id="intro">
-<div id="goal">Restore the weather beacon</div>
-<div id="summary" hidden></div>
-<button id="encore" hidden>Play encore</button>
-<div id="gift" hidden>
-<div>Choose a gift for the rest of your voyage</div>
-<button id="reach">+0.55 m reach</button><button id="carry">+12 bag space</button>
-</div>
-<button id="start" disabled>Growing bells…</button>
-<div id="touchHelp">Drag left to walk and right to look. Hold Gather to pick bells.</div>
-<div class="controls"><span><kbd>WASD</kbd>Move</span><span><kbd>Mouse</kbd>Look</span><span><kbd>Space</kbd>Gather</span><span><kbd>Tab</kbd>Workshop</span></div>
-</div>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Cloudbell · A harvest above the clouds</title>
+  <link rel="icon" href="art/bloom.svg">
+  <link rel="preload" as="image" href="skygarden.jpg" media="(orientation:landscape)">
+  <link rel="preload" as="image" href="skygarden-tall.jpg" media="(orientation:portrait)">
+  <link rel="stylesheet" href="game.css">
+</head>
+<body class="title">
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="play-icon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4a2 2 0 0 1 3-1.7l13 8a2 2 0 0 1 0 3.4l-13 8A2 2 0 0 1 5 20Z"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><path d="m10 2-.8 2.6-2 .9L4.5 5 2 9l2.2 2v2L2 15l2.5 4 2.7-.5 2 .9L10 22h4l.8-2.6 2-.9 2.7.5 2.5-4-2.2-2v-2L22 9l-2.5-4-2.7.5-2-.9L14 2Z"/><circle cx="12" cy="12" r="3.5"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4.5V19q6-1.5 10 1.5Q16 17.5 22 19V4.5Q16 3 12 6V20"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9Zm13-1q4 4 0 8m3-11q6 7 0 14"/></symbol>
+  <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9Zm13 0 6 6m-6 0 6-6"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+  <symbol id="shrink" viewBox="0 0 24 24"><path d="M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3"/></symbol>
+  <symbol id="music" viewBox="0 0 24 24"><path d="M9 17V6l12-3v11M9 10l12-3"/><ellipse cx="6" cy="17.5" rx="3" ry="2.5"/><ellipse cx="18" cy="14.5" rx="3" ry="2.5"/></symbol>
+  <symbol id="reset" viewBox="0 0 24 24"><path d="M3 5v6h6M4 10a8.5 8.5 0 1 1 1 7"/></symbol>
+  <symbol id="bars" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="m2 11 10-9 10 9M5 10v11h5v-7h4v7h5V10"/></symbol>
+  <symbol id="pointer" viewBox="0 0 24 24"><path d="M12 2 3 21l9-4 9 4Z" fill="currentColor" stroke-width="1"/></symbol>
+</svg>
+<div id="vista" aria-hidden="true"><div id="pollen"></div></div>
+<section id="front" aria-label="Main menu">
+  <div id="quick">
+    <button id="listen" class="sea"><svg><use href="#music"/></svg>Music room</button>
+    <button id="mute" class="sea round" aria-label="Mute" title="Mute"><svg><use href="#speaker"/></svg></button>
+    <button id="full" class="sea round" aria-label="Fullscreen" title="Fullscreen" hidden><svg><use href="#expand"/></svg></button>
+  </div>
+  <div id="intro">
+    <img id="logo" alt="Cloudbell" src="title.png">
+    <div id="goal">A harvest above the clouds</div>
+    <div id="title-actions">
+      <button id="start" class="gold" disabled><svg><use href="#play-icon"/></svg><span id="startText">Growing bells…</span></button>
+      <div id="fail" role="alert" hidden></div>
+      <div class="row">
+        <button data-open="settings" class="sea"><svg><use href="#gear"/></svg>Settings</button>
+        <button data-open="guide" class="sea"><svg><use href="#book"/></svg>Field guide</button>
+      </div>
+      <button id="again" class="minor" hidden>New game</button>
+    </div>
+  </div>
 </section>
-<section id="hud" hidden>
-<div id="top"><div class="pill"><small id="voyage"></small><div id="island"></div><small id="left"></small></div>
-<div class="pill" id="inventory"><span id="coins"></span> &nbsp; / &nbsp; <span id="bag"></span><small id="haul"></small><small id="shortcuts">Tab &nbsp; Workshop &nbsp; · &nbsp; Esc &nbsp; Pause</small></div></div>
-<div id="compass" class="pill"></div><div id="toast" class="pill" hidden></div>
-<div id="combo" class="pill" hidden><span id="streak"></span><div id="timer"></div></div>
-<div id="arrival" class="pill" hidden><div id="welcome"></div><small id="forecast"></small></div>
-<div id="aim"></div><div class="pill" id="hint"><span id="prompt"></span><div id="charge"></div></div>
-<div class="pill" id="sound">M &nbsp; Sound on</div>
-<div id="touch">
-  <div id="pad"><span></span></div>
-  <button id="pause">Pause</button><button id="mute">Mute</button>
-  <button id="shop">Workshop</button><button id="chord" disabled>Chord</button>
-  <button id="use">Use</button><button id="gather">Gather</button>
-</div>
+<section id="hud" hidden aria-label="Meadow">
+  <div class="location plaque">
+    <img src="art/compass.svg" alt="">
+    <div><div class="eyebrow" id="voyage"></div><strong id="island"></strong></div>
+    <div id="progress"><i id="done"></i></div><span id="left"></span>
+  </div>
+  <div id="inventory">
+    <div class="plaque" id="keyCounter"><img src="art/key.svg" alt="Keys"><span id="keys"></span></div>
+    <div class="plaque" id="coinCounter"><img src="art/coin.svg" alt="Coins"><span id="coins"></span></div>
+    <div class="plaque" id="bagCounter"><img src="art/bag.svg" alt="Satchel"><span id="bag"></span><small id="haul"></small></div>
+  </div>
+  <div id="compass" class="plaque"><svg id="arrow"><use href="#pointer"/></svg><span id="destination"></span></div>
+  <div id="marker" hidden><img alt=""></div>
+  <div class="plaque" id="toast" role="status" hidden></div>
+  <div id="fps" hidden></div>
+  <div id="combo" class="plaque" hidden><span id="streak"></span><i id="timer"></i></div>
+  <div id="aim" aria-hidden="true"></div><div id="reward" aria-hidden="true"></div>
+  <div class="plaque" id="hint"><span id="prompt"></span></div>
+  <div id="instrument" class="plaque">
+    <img id="tool" src="art/fork.svg" alt="">
+    <div><strong id="toolName"></strong><span id="resonance"></span><div id="charge"><i></i></div></div>
+  </div>
+  <div id="shortcuts">
+    <button class="plaque" id="shop"><kbd>Tab</kbd>Workshop</button>
+    <button class="plaque" id="pause"><kbd>Esc</kbd>Pause</button>
+  </div>
+  <div id="touch">
+    <div id="pad"><span></span></div>
+    <button id="chord" class="sea" disabled>Chord</button>
+    <button id="use" class="sea">Use</button>
+    <button id="gather" class="gold">Gather</button>
+  </div>
 </section>
-<section id="dialog" hidden><div class="panel">
-<h1 id="heading"></h1><div id="balance"></div><div id="offers"></div>
-<div id="journal"></div><div id="instructions"></div><div id="record"></div><small id="bonus"></small>
-<button id="resume">Return to meadow</button>
-<button id="leave" hidden>Leave encore</button></div></section>
-<script type="module" src="main.js"></script></body></html>
+<section id="dialog" role="dialog" aria-labelledby="heading" aria-modal="true" hidden>
+  <div class="panel">
+    <header>
+      <img id="crest" alt="" src="art/compass.svg">
+      <h1 id="heading"></h1>
+      <button id="back" class="round sea" aria-label="Back"><svg><use href="#close"/></svg></button>
+    </header>
+    <div id="pages">
+      <div id="pausePage" hidden>
+        <div class="where"><strong id="pauseRegion"></strong><div id="journal"></div></div>
+        <button id="resume" class="gold"><svg><use href="#play-icon"/></svg>Resume</button>
+        <div class="row">
+          <button class="sea" data-open="shop"><img src="art/boots.svg" alt="">Workshop</button>
+          <button class="sea" data-open="guide"><svg><use href="#book"/></svg>Field guide</button>
+        </div>
+        <div class="row">
+          <button class="sea" data-open="settings"><svg><use href="#gear"/></svg>Settings</button>
+          <button class="sea" data-open="music"><svg><use href="#music"/></svg>Music room</button>
+        </div>
+        <button id="leave" class="plain">Leave encore</button>
+        <button id="return" class="plain"><svg><use href="#home"/></svg>Save &amp; quit to title</button>
+      </div>
+      <div id="shopPage" hidden>
+        <div class="rule"><img src="art/coin.svg" alt=""><strong id="balance"></strong></div>
+        <div id="offers"></div>
+        <div id="bonus"></div>
+      </div>
+      <div id="finishPage" hidden>
+        <strong id="summary"></strong>
+        <div id="gift">
+          <p id="giftText"></p>
+          <div class="row">
+            <button id="reach" class="gold"><img src="art/fork.svg" alt="">+0.55 m reach</button>
+            <button id="carry" class="gold"><img src="art/bag.svg" alt="">+12 bag space</button>
+          </div>
+        </div>
+        <button id="encore" class="sea"></button>
+        <button id="finishTitle" class="plain">Main menu</button>
+      </div>
+      <div id="confirmPage" hidden>
+        <p>This will replace your saved harvest, upgrades and medals. Your settings won’t change.</p>
+        <div class="row"><button class="sea" id="cancel">Keep playing</button><button class="gold" id="confirm">Start over</button></div>
+      </div>
+      <div id="settingsPage" hidden>
+        <nav aria-label="Settings categories" id="categories">
+          <button data-tab="audio">Audio</button><button data-tab="graphics">Graphics</button><button data-tab="controls">Controls</button>
+        </nav>
+        <div id="options"></div>
+        <div id="saved" aria-live="polite">Changes save automatically</div>
+      </div>
+      <div id="musicPage" hidden>
+        <div id="tracks"></div>
+        <button id="musicSetup" class="plain" data-open="settings"><svg><use href="#gear"/></svg>Audio settings</button>
+      </div>
+      <div id="guidePage" hidden>
+        <nav id="sections" aria-label="Field guide sections">
+          <button data-guide="harvest">Harvest</button><button data-guide="inputs">Controls</button><button data-guide="voyages">Voyages</button>
+        </nav>
+        <div id="chapter"></div>
+      </div>
+    </div>
+    <footer>
+      <button id="resetTab" class="plain"><svg><use href="#reset"/></svg>Reset tab</button>
+      <button id="doneButton" class="gold">Done</button>
+    </footer>
+  </div>
+</section>
+<div id="notice" role="status" hidden></div>
+<noscript>Enable JavaScript to play Cloudbell.</noscript>
+<script type="module" src="main.js"></script>
+</body>
+</html>

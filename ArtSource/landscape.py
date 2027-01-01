@@ -12,17 +12,24 @@ def paint(out, models, placements):
     rng = np.random.default_rng(304)
     z, x = np.mgrid[-10.5:10.5:size*1j, -10.5:10.5:size*1j]
     tones = [
-        '9DD862', '56CD9D', 'D7DE67', 'C5DB73', '61D4A9', '6FD8C5',
-        'DF8544', 'E9A751', 'F9C950', 'C9E6FA', '96DFF7', 'E4F6FD',
-        '7667B5', '906FC4', '645FAD',
+        '8CCA5B', '50C59B', 'C5D958', 'B4CE65', '57CCA1', '6FD1C2',
+        'DE8349', 'EBA253', 'F5BF5E', 'C6E0F4', '95D5F1', 'D7EEFA',
+        '6962A5', '836ABA', '594D9D',
     ]
     for tile, tone in enumerate(tones):
         chapter, island = divmod(tile, 3)
         base = np.array(list(bytes.fromhex(tone)),dtype=float)
         pixels = np.zeros((size,size,3)) + base
-        for freq, amplitude in [(6,.11), (18,.07), (56,.04), (144,.024)]:
+        for freq, amplitude in [(6,.09), (18,.054), (56,.04), (144,.027)]:
             noise = Image.fromarray(rng.normal(size=(freq,freq)).astype('f')).resize((size,size),Image.Resampling.BILINEAR)
             pixels *= 1+np.asarray(noise)[:,:,None]*amplitude
+            if freq == 6:
+                pixels += np.asarray(noise)[:,:,None]*[13,1,-12]
+        brush = Image.new('L',(size,size),128)
+        mark = ImageDraw.Draw(brush)
+        for a,b,length,c in rng.integers([0,0,2,70],[size,size,7,217],(6500,4)):
+            mark.polygon([(a,b),(a+length,b-2),(a+length*.6,b)],int(c))
+        pixels += (np.asarray(brush,dtype=float)-128)[:,:,None]*[.36,.3,.21]
         # Stepping stones curve from the dock to the market.
         path = np.abs(z+6.4-.15*np.sin(x*2))
         path = np.clip(1.35-path*1.9,0,1) * (x>-3.8) * (x<.55)
@@ -32,7 +39,7 @@ def paint(out, models, placements):
         draw = ImageDraw.Draw(shadow)
         for obj in placements:
             name = obj['name']
-            if name not in ('mill','cherry','fir','birch','turbine','observatory','beacon','arch'): continue
+            if name not in ('mill','cherry','fir','birch','turbine','observatory','beacon','arch','tuft','stones','daisy','fern'): continue
             ox = obj['x'] - [0,-26,26][island]
             if abs(ox)>11: continue
             angle = radians(obj['yaw'])
@@ -46,8 +53,16 @@ def paint(out, models, placements):
                     pz = obj['z'] + (v*cos(angle)-u*sin(angle))*scale + y*.39
                     coords = [int((a/21+.5)*size) for a in (px-radius,pz-radius,px+radius,pz+radius)]
                     draw.ellipse(coords,fill=255)
-        shade = np.asarray(shadow.filter(ImageFilter.GaussianBlur(3.6)))/255
-        pixels *= 1-shade[:,:,None]*[.35,.25,.095]
+        shade = (.68*np.asarray(shadow.filter(ImageFilter.GaussianBlur(1.6))) +
+                 .32*np.asarray(shadow.filter(ImageFilter.GaussianBlur(7))))/255
+        pixels *= 1-shade[:,:,None]*[.42,.32,.13]
+        for obj in placements:
+            if obj['name'] not in ('mill','cherry','fir','birch','turbine','observatory','beacon','arch'): continue
+            ox = obj['x'] - [0,-26,26][island]
+            if abs(ox)>11: continue
+            width = .85 if obj['name'] in ('cherry','fir','birch','arch') else 1.55
+            occlusion = np.exp(-((x-ox)**2 + (z-obj['z'])**2) / (width * obj['scale'])**2)
+            pixels *= 1-occlusion[:,:,None]*[.55,.49,.28]
         pixels *= 1-.19*np.clip((np.hypot(x,z)-8.8)/1.5,0,1)[:,:,None]
         atlas.paste(Image.fromarray(np.clip(pixels,0,255).astype('uint8')), (island*size,chapter*size))
     atlas.save(Path(out)/'meadows.png',optimize=True)
@@ -87,11 +102,11 @@ def extras(part):
 
 def grass():
     rng = Random(752)
-    for _ in range(2200):
+    for _ in range(5300):
         x,z = rng.uniform(-10,10),rng.uniform(-10,10)
         radius = (x*x+z*z)**.5
         if radius>10 or (abs(z)<1.4 and abs(x)>6): continue
-        length = rng.uniform(.09,.32) * (.45 if radius<6 else 1)
+        length = rng.uniform(.12,.38) * (.54 if radius<6 else 1)
         for i in range(3):
             a = i*2.1 + x
             w = length*.23

@@ -4,6 +4,7 @@ from pathlib import Path
 from random import Random
 import json
 import struct
+import numpy as np
 
 import automaton, blooms, garden, gateways, instruments, orchard, ships
 import weather_beacon, windmills, workshop
@@ -63,6 +64,38 @@ def mesh(parts,detail):
                 data.extend(struct.pack('<fff3sB',x+u,y+v,z+t,rgb,255))
     return data
 
+
+def bake_light(data):
+    """Approximate sky visibility at vertices from a hemisphere of depth maps."""
+    vertices = np.frombuffer(data,dtype=[('point','<f4',3),('rgba','u1',4)])
+    point = vertices['point']
+    a,b,c = point.reshape(-1,3,3).transpose(1,0,2)
+    normal = np.cross(b-a,c-a)
+    normal /= np.maximum(np.linalg.norm(normal,axis=1,keepdims=True),1e-9)
+    normal = normal.repeat(3,axis=0)
+    samples = np.vstack([point, (a+b+c)/3, (a+b)/2, (b+c)/2, (c+a)/2])
+    width = np.max(np.ptp(point,axis=0))
+    exposure = np.zeros(len(point))
+    weight = np.zeros(len(point))
+    for i in range(18):
+        h = (i+.5)/18
+        theta = i*2.39996
+        r = sqrt(1-h*h)
+        sun = np.array([r*cos(theta),h,r*sin(theta)],dtype='f')
+        side = np.array([sin(theta),0,-cos(theta)],dtype='f')
+        basis = np.array([side,np.cross(sun,side),sun])
+        coords = samples @ basis.T
+        xy = ((coords[:,:2]-coords[:,:2].min(axis=0)) * (30/width)).astype(int)
+        ids = xy[:,0]+xy[:,1]*64
+        depth = np.full(64*64,-100,dtype='f')
+        np.maximum.at(depth,ids,coords[:,2])
+        delta = depth[ids[:len(point)]]-coords[:len(point),2]
+        facing = np.maximum(normal@sun,0)
+        exposure += facing*np.clip((delta/width-.024)*32,0,1)
+        weight += facing
+    shade = exposure/(weight+1)
+    vertices['rgba'][:,:3] = np.rint(vertices['rgba'][:,:3]*(1-shade[:,None]*[.43,.41,.33]))
+
 rng = Random(551)
 random = rng.uniform
 items = []
@@ -72,6 +105,12 @@ def place(name,x,y,z,yaw=0,scale=1):
 models['mote'] = [part('gem','#FFF69A',0,0,0,.09,.17,.09)]
 models['shade'] = [part('tube','#455641',.13,.012,.09,.75,.004,.52)]
 models.update(landscape.extras(part))
+models['wings'] = []
+for side in (-1,1):
+    for height, span, size in ((.035,.085,.16),(-.031,.06,.106)):
+        models['wings'].append(part('gem','#FFBD48',side*span,height,0,size,size*.81,.024,side*36))
+        models['wings'].append(part('gem','#FFEEC5',side*span,height,-.008,size*.66,size*.64,.025,side*36))
+models['wings'].append(part('gem','#814043',0,0,0,.032,.157,.038))
 for chapter in range(5):
     models.update(import_module('islands.sky'+str(chapter)).models())
 for i, name in enumerate(('tideglass','kelpwick','pearlbay','emberfall','cinderkiln','honeycomb',
@@ -118,20 +157,19 @@ for side in (-1,1):
     bridge.append(part('box','#AA653B',0,.72,1.49*side,6.2,.11,.12))
     place('bridge',side*13,0,0)
     place('arch',side*9.5,0,0,side*90)
-for x,z,y,s in [(-16,32,6,.74),(22,46,10,1.5),(-48,-12,5,.93),(9,-42,8,1.2)]:
+for x,z,y,s in [(-19,28,7,.76),(23,37,12,1.12),(-48,-12,5,.93),(9,-42,8,1.2)]:
     place('ship',x,y,z,22,s)
-for i in range(36):
-    a=i*pi/18
-    place('cloud',56*cos(a),random(-1,10),56*sin(a),random(0,360),random(.55,1.65))
-for i in range(23):
-    a = 2*pi*i/23
-    place('peak'+str(i%3),66*cos(a),random(-16,-10),54*sin(a),random(0,360),random(1,1.7))
+for i in range(11):
+    a = 2*pi*i/11
+    place('peak'+str(i%3),70*cos(a),random(-19,-14),60*sin(a),random(0,360),random(.8,1.14))
 landscape.paint(out,models,items)
 models['grass'] = []
 with (out/'models.bytes').open('wb') as file:
     for name, parts in models.items():
         detail = not name.startswith(('daisy','stones','shade','coral','azure','honey','fern','tuft'))
         data=mesh(parts,detail)
+        if len(data)>3000 and not name.startswith(('island','cloud','peak','shade')):
+            bake_light(data)
         if name == 'grass':
             for face in landscape.grass():
                 for x,y,z in face:
