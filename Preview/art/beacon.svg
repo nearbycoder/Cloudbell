@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <title>Weather beacon</title>
+  <defs>
+    <linearGradient id="beacon-gold" x2=".18" y2="1">
+      <stop stop-color="#fff99c"/>
+      <stop offset=".52" stop-color="#ffcf31"/>
+      <stop offset="1" stop-color="#ed741d"/>
+    </linearGradient>
+    <linearGradient id="beacon-glass" x2=".8" y2=".3">
+      <stop stop-color="#8dffe1"/>
+      <stop offset=".43" stop-color="#0dc6b3"/>
+      <stop offset="1" stop-color="#087884"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="48" cy="30" r="23" fill="none" stroke="#102b40" stroke-width="8"/>
+    <circle cx="48" cy="30" r="23" fill="none" stroke="url(#beacon-gold)" stroke-width="3"/>
+    <path fill="none" stroke="#102b40" stroke-width="7" d="m21 32 54-6"/>
+    <path fill="none" stroke="#ffc138" stroke-width="3" d="m21 32 54-6"/>
+    <path fill="url(#beacon-gold)" stroke="#102b40" stroke-width="3.5" d="m48 11 16 17-16 18-16-18Z"/>
+    <path fill="#fffbd1" d="M48 14v14H35Z"/>
+    <path fill="#ffdf4a" d="M48 43 35 28h13Z"/>
+    <path fill="#ffaf20" d="M48 14 61 28H48Z"/>
+    <path fill="#fffadc" d="m48 19 6 9-6 9-6-9Z"/>
+    <path fill="#ff5346" stroke="#102b40" stroke-width="3" d="M27 48V35l-17-4 5 7-6 5Zm42 0V35l17-4-5 7 6 5Z"/>
+    <path fill="url(#beacon-glass)" stroke="#102b40" stroke-width="4" d="M32 50h32l9 36H23Z"/>
+    <path fill="#fff3c8" stroke="#102b40" stroke-width="3" d="M37 53h22l4 31H33Z"/>
+    <path fill="#f4c07b" d="M39 54h18l1 7H38Z"/>
+    <path fill="#102b40" d="m48 55 10 14-10 14-10-14Z"/>
+    <path fill="url(#beacon-gold)" d="m48 60 6 9-6 9-6-9Z"/>
+    <path fill="#fff5aa" d="m48 60-6 9h6Z"/>
+    <path fill="url(#beacon-glass)" stroke="#102b40" stroke-width="4" d="M18 45h60l-5 9H23ZM21 82h54l5 8H16Z"/>
+    <path fill="none" stroke="#ffcf36" stroke-width="3" d="M23 48h50M24 86h48"/>
+    <path fill="none" stroke="#fff2a0" stroke-width="2" d="M28 48h13m6 0h3M30 86h6"/>
+    <path fill="none" stroke="#ffce88" stroke-width="2" d="m19 36 4 1m54-1-4 1"/>
+    <path fill="#fff5a3" stroke="#102b40" stroke-width="2.5" d="M13 8q1 9 8 10-7 2-8 10-2-8-9-10 7-1 9-10ZM81 5q1 8 9 10-8 1-9 10-2-9-8-10 6-2 8-10Z"/>
+  </g>
+</svg>

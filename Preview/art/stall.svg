@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <title>Striped trading stall</title>
+  <defs>
+    <linearGradient id="stall-canvas" x2="0" y2="1">
+      <stop stop-color="#ff9662"/>
+      <stop offset=".55" stop-color="#ff4b41"/>
+      <stop offset="1" stop-color="#ce2543"/>
+    </linearGradient>
+    <linearGradient id="stall-counter" x2=".2" y2="1">
+      <stop stop-color="#13d9bc"/>
+      <stop offset="1" stop-color="#04788d"/>
+    </linearGradient>
+    <path id="stall-roof" d="M6 34 18 12h60l12 22v5c0 9-12 9-12 0 0 9-12 9-12 0 0 9-12 9-12 0 0 9-12 9-12 0 0 9-12 9-12 0 0 9-12 9-12 0 0 9-12 9-12 0Z"/>
+    <g id="stall-pearls" stroke="#102b40" stroke-width="2">
+      <circle cx="29" cy="52" r="5"/>
+      <circle cx="24.5" cy="58" r="5"/>
+      <circle cx="33.5" cy="58" r="5"/>
+      <path fill="#fffbe4" stroke="none" d="M26 51q0-4 4-3-1 3-4 3Z"/>
+    </g>
+  </defs>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path fill="#144560" d="M16 37h64v24H16Z"/>
+    <path fill="#d27729" stroke="#102b40" stroke-width="4" d="M13 32h7v30h-7Zm63 0h7v30h-7Z"/>
+    <use href="#stall-pearls" fill="#36e4c4"/>
+    <use href="#stall-pearls" x="19" fill="#fff0b2"/>
+    <use href="#stall-pearls" x="38" fill="#ff7759"/>
+    <path fill="url(#stall-counter)" stroke="#102b40" stroke-width="4.5" d="M13 61h70v25H13Z"/>
+    <path fill="#ffbf32" stroke="#102b40" stroke-width="3.5" d="M10 60h76v6H10Zm2 22h72v5H12Z"/>
+    <path fill="#ffdf68" d="M19 74 28 71 36 74 28 77Zm58 0-9-3-8 3 8 3Z"/>
+    <circle cx="48" cy="74" r="10" fill="#fbb830" stroke="#102b40" stroke-width="3.5"/>
+    <circle cx="48" cy="74" r="5" fill="#fffbea" stroke="#102b40" stroke-width="2.5"/>
+    <path fill="#ffcb3a" stroke="#102b40" stroke-width="3.5" d="M14 6h68v10H14Z"/>
+    <use href="#stall-roof" fill="url(#stall-canvas)"/>
+    <path fill="#fff1c0" d="m18 34 9-22h8l-5 22v5c0 9-12 9-12 0Zm24 0 2-22h8l2 22v5c0 9-12 9-12 0Zm24 0-5-22h8l9 22v5c0 9-12 9-12 0Z"/>
+    <path fill="#9c2847" opacity=".25" d="M6 34h84v6H6Z"/>
+    <path fill="none" stroke="#ffcc42" stroke-width="3" d="M7 34h82"/>
+    <use href="#stall-roof" fill="none" stroke="#102b40" stroke-width="4"/>
+    <path fill="none" stroke="#fff7cb" stroke-width="3" d="m21 18-5 9m21 2 1-9"/>
+    <path fill="none" stroke="#fff8ab" stroke-width="2" d="M18 9h15m6 0h4M14 63h21"/>
+  </g>
+</svg>

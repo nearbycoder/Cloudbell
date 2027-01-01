@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <title>Sky lyre</title>
+  <defs>
+    <linearGradient id="lyre-gold" x2=".25" y2="1">
+      <stop stop-color="#ffef87"/>
+      <stop offset=".5" stop-color="#ffc12f"/>
+      <stop offset="1" stop-color="#df741c"/>
+    </linearGradient>
+    <g id="lyre-finial">
+      <path fill="#11c8bd" stroke="#102b40" stroke-width="3.5" d="m21 11 9 11-9 11-9-11Z"/>
+      <path fill="#95fff2" d="m21 14 1 8h-7Z"/>
+      <path fill="#087894" d="M22 22h5l-5 6Z"/>
+      <circle cx="21" cy="31" r="5" fill="#fff3c7" stroke="#102b40" stroke-width="3"/>
+    </g>
+    <path id="lyre-strings" d="M31 29 38 60M40 29l3 31m5-31v31m8-31-3 31m12-31-7 31"/>
+  </defs>
+  <g transform="translate(-3 -1) rotate(16 48 48)" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#268ba5" stroke="#102b40" stroke-width="4" d="M40 60h16v31H40Z"/>
+    <path fill="#ffbe2e" stroke="#102b40" stroke-width="3" d="M39 73h18v6H39Zm0 12h18v5q0 2-3 2H42q-3 0-3-2Z"/>
+    <path fill="none" stroke="#fffbc3" stroke-width="2" d="M42 88h6M42 76h5"/>
+    <g fill="none">
+      <use href="#lyre-strings" stroke="#102b40" stroke-width="4.8"/>
+      <use href="#lyre-strings" stroke="#fff6c8" stroke-width="2.5"/>
+    </g>
+    <path fill="url(#lyre-gold)" stroke="#102b40" stroke-width="4" d="M24 25h48v9H24Z"/>
+    <path fill="url(#lyre-gold)" stroke="#102b40" stroke-width="4.5" d="M15 29h11Q24 54 48 57q24-3 22-28h11q6 33-27 39H42Q9 62 15 29Z"/>
+    <path fill="#d5741b" d="M18 37Q24 59 48 61q26-2 31-24 2 23-25 28H42Q16 60 18 37Z"/>
+    <path fill="none" stroke="#fffbd2" stroke-width="3" d="M19 36q-1 12 10 20m45-18-2 9M34 28h23m6 0h3"/>
+    <use href="#lyre-finial"/>
+    <use href="#lyre-finial" x="54"/>
+    <path fill="#ffca3e" stroke="#102b40" stroke-width="4" d="M33 56h30v12H33Z"/>
+    <path fill="#0ac6b7" stroke="#102b40" stroke-width="3" d="m48 52 10 10-10 10-10-10Z"/>
+    <path fill="#aaffea" d="m48 55 7 7H41Z"/>
+  </g>
+</svg>

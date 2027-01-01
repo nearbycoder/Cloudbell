@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <title>Bridge key</title>
+  <defs>
+    <linearGradient id="key-brass" x1="0" y1=".5" x2="1" y2=".5">
+      <stop stop-color="#fff28a"/>
+      <stop offset=".36" stop-color="#ffd444"/>
+      <stop offset="1" stop-color="#ed851e"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(3 2) scale(.94) rotate(44 48 48)" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="url(#key-brass)" stroke="#102b40" stroke-width="4.5" d="M41 34h14v30h13v10H55v6h14v10H55v7H41Z"/>
+    <path fill="#c75b1e" d="M50 52h3v14h13v5H50Zm0 30h17v5H50v8h-3Z"/>
+    <path fill="none" stroke="#fffbe2" stroke-width="3" d="M45 56v34"/>
+    <path fill="url(#key-brass)" fill-rule="evenodd" stroke="#102b40" stroke-width="4.5" d="M39-2h18L70 11v18L57 42H39L26 29V11ZM48 9a10 10 0 1 0 0 20 10 10 0 1 0 0-20Z"/>
+    <path fill="#e6821b" d="m28 23 12 13h16l12-17v9L56 40H40L28 28Z"/>
+    <path fill="none" stroke="#e4861f" stroke-width="2.5" d="M43 7q10-4 16 5"/>
+    <path fill="none" stroke="#fffbdb" stroke-width="3" d="M31 18v-5L42 3h6m-8 27q8 7 15 1"/>
+    <path fill="#09bfb1" stroke="#102b40" stroke-width="4" d="M37 40h22q3 0 3 3v5q0 3-3 3H37q-3 0-3-3v-5q0-3 3-3Z"/>
+    <path fill="#007f86" d="M54 42h6v7h-6Z"/>
+    <path fill="none" stroke="#afffeb" stroke-width="2.5" d="M39 44h7"/>
+  </g>
+</svg>
