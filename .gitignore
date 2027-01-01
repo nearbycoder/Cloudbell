@@ -1,0 +1,14 @@
+/Library/
+/Logs/
+/Temp/
+/UserSettings/
+/obj/
+/Builds/
+/Preview/obj/
+/Preview/bin/
+__pycache__/
+*.sln
+*.csproj.user
+/*.csproj
+.vs/
+.DS_Store
