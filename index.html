@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#54b8ee">
+  <meta name="description" content="Play Cloudbell, a first-person harvest game. Gather musical flowers with a brass bee and restore the weather beacon across three floating islands.">
+  <title>Cloudbell · A harvest above the clouds</title>
+  <link rel="icon" href="icon.png">
+  <link rel="preload" href="hero.webp" as="image">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <nav aria-label="Main">
+      <a class="brand" href="./"><img alt="" src="icon.png">Cloudbell</a>
+      <div><a href="#game">The game</a><a href="#trailer">Trailer</a><a href="#downloads">Downloads</a></div>
+    </nav>
+    <h1><img src="play/title.png" alt="Cloudbell"></h1>
+    <div class="welcome">
+      <p>A musical harvest above the clouds</p>
+      <div class="actions">
+        <a class="button play" href="play/">Play in browser</a>
+        <a class="button watch" href="#trailer">Watch trailer</a>
+      </div>
+    </div>
+  </header>
+  <main>
+    <section id="game">
+      <h2>Bring the sky back to life</h2>
+      <p class="intro">The weather beacon has fallen silent. Step into Rosewind with a tuning fork and an empty satchel. Each flower you pick rings a note.</p>
+      <div class="story">
+        <article>
+          <img src="field.webp" alt="A tuning fork among coral bell flowers on Rosewind" loading="lazy">
+          <h3>Strike a chord</h3>
+          <p>Pick ten bells to charge your instrument. Release a chord to gather a whole circle of blooms at once.</p>
+        </article>
+        <article>
+          <img src="bee.webp" alt="A brass bee hovering over a blue meadow" loading="lazy">
+          <h3>Meet your brass bee</h3>
+          <p>Sell your harvest at the striped stall. Trade coins for a bigger satchel, an echo horn or a little helper who picks and sells for you.</p>
+        </article>
+        <article>
+          <img src="bridge.webp" alt="A wooden bridge leading to Bluehaven" loading="lazy">
+          <h3>Choose your next island</h3>
+          <p>Clear Rosewind to earn a key. Cross into Bluehaven or Sunspire first, then return with all three meadows clear to ring the beacon.</p>
+        </article>
+      </div>
+    </section>
+    <section id="trailer">
+      <h2>Watch the trailer</h2>
+      <video controls playsinline preload="none" poster="poster.webp" aria-label="Cloudbell gameplay trailer" src="Cloudbell.mp4">
+        <a href="Cloudbell.mp4">Download the trailer</a>
+      </video>
+    </section>
+    <section id="downloads">
+      <h2>Take Cloudbell offline</h2>
+      <p class="intro">On desktop, extract the ZIP and run Cloudbell. Keep the terminal open while you play in your default browser. Progress saves on this device.</p>
+      <div class="files">
+        <a download href="downloads/Cloudbell-Windows.zip">Windows <small>x64 · ZIP</small></a>
+        <a download href="downloads/Cloudbell-Mac-Apple.zip">macOS <small>Apple silicon · ZIP</small></a>
+        <a download href="downloads/Cloudbell-Mac-Intel.zip">macOS <small>Intel · ZIP</small></a>
+        <a download href="downloads/Cloudbell-Linux.zip">Linux <small>x64 · ZIP</small></a>
+        <a download href="downloads/Cloudbell-Android.apk">Android <small>Development APK</small></a>
+        <a download href="downloads/Cloudbell-iOS.ipa">iOS <small>Unsigned IPA</small></a>
+      </div>
+      <p class="note">These preview builds use the WebAssembly edition. Windows, macOS and iOS builds await device testing. The iOS app requires signing before installation.</p>
+      <a class="button play" href="play/">Play in browser</a>
+    </section>
+  </main>
+  <footer><span>Cloudbell</span><a href="#">Back to top ↑</a></footer>
+</body>
+</html>

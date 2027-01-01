@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cloudbell</title>
+<link rel="icon" href="title.png">
+<style>
+*{box-sizing:border-box}
+:root{font:600 clamp(13px,1.28vw,18px) system-ui,sans-serif;color:#fff7db;--ink:#113c48;--gold:#ffcf52}
+body{margin:0;overflow:hidden;user-select:none;background:#91dbee}
+canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+[hidden]{display:none!important}
+#front,#dialog{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#front{background:linear-gradient(180deg,#07344424,transparent 42%,#0633386b 85%,#053836bd);justify-content:space-between;padding:6vh 0 5vh;text-shadow:0 2px 4px #00343b}
+#logo{width:min(64vw,88vh);filter:drop-shadow(0 5px 7px #1657695e) drop-shadow(0 0 2px #185058)}
+#intro{text-align:center;display:flex;flex-direction:column;align-items:center;gap:2vh}
+#goal{font: bold clamp(20px,3.6vh,38px) Georgia,serif}
+.controls{display:flex;gap:1.8em;justify-content:center;flex-wrap:wrap;margin-top:1em;align-items:center;font-size:.9rem}
+kbd{background:#fff6db;color:var(--ink);font:bold .87em system-ui;padding:.2em .48em;border-radius:.36em;margin-right:.45em;box-shadow:0 2px 0 #806a47;text-shadow:none}
+button{cursor:pointer;color:var(--ink);border:2px solid #fff09c;border-radius:3rem;font:800 1rem system-ui;background:var(--gold);padding:.82em 2.8em;box-shadow:0 4px 0 #ab5b29,0 7px 14px #14303650;transition:filter .15s, transform .15s}
+button:hover:enabled{filter:brightness(1.09);transform:translateY(-2px)}
+button:active:enabled{transform:translateY(2px)}
+button:disabled{cursor:default;opacity:.72}
+#start{font-size:1.13rem}
+#dialog{background:#04263280;backdrop-filter:blur(4px)}
+.panel{border:1px solid #ffedbf66;border-radius:1.4em;background:#0e3742f5;box-shadow:0 5px 18px #13435138;padding:1.6em;width:min(92vw,31em);text-align:center}
+h1{margin:0 0 .5em;font: bold 2.1rem Georgia,serif}
+#offers{display:grid;gap:.7em;margin:1.2em 0 .5em}
+#offers button{display:flex;align-items:center;justify-content:space-between;font-size:.9rem;padding:1em;border:none;border-radius:.8em;box-shadow:none}
+#offers button:disabled{background:#275966;color:#fff9eb}
+#resume{margin-top:1.2em}
+#instructions{line-height:2}
+#hud{position:absolute;inset:0;pointer-events:none}
+.pill{border-radius:1em;border:1px solid #ffffea50;background:#103846eb;box-shadow:0 3px 12px #0b353c40;padding:.67em 1.1em}
+#top{display:flex;align-items:flex-start;justify-content:space-between;position:absolute;inset:1.4em 1.5em auto}
+#island{font: bold 1.38em Georgia,serif;white-space:pre}
+small{display:block;font-size:.78em;margin:.46em 0 .1em;color:#b6ece1}
+#inventory{text-align:right;min-width:12em}
+#coins,#balance{color:var(--gold)}
+#compass,#hint,#toast{position:absolute;left:50%;transform:translateX(-50%);text-align:center}
+#compass{white-space:pre;top:1.55em;font-size:.92em}
+#hint{bottom:2em;border-radius:.85em;padding:.85em 1.45em;overflow:hidden;white-space:nowrap}
+#charge{height:5px;background:#ffd459;position:absolute;left:0;bottom:0}
+#toast{top:22%;color:#fff5ce;font-size:1.15em}
+#aim{width:10px;height:10px;background:white;border-radius:50%;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);box-shadow:0 1px 4px #003333}
+#sound{position:absolute;right:1.3em;bottom:1.3em;font-size:.78em}
+@media(max-width:660px){#compass{top:9em}#sound{display:none}.controls{gap:1em}}
+#touch,#touchHelp{display:none}
+#dialog .panel{max-height:96dvh;overflow:auto}
+body.touch{touch-action:none;-webkit-user-select:none}
+.touch #touchHelp{display:block;font-size:1rem;padding:0 1em}
+.touch .controls,.touch #sound,.touch #shortcuts{display:none}
+.touch #touch{display:block;position:absolute;inset:0;touch-action:none;pointer-events:auto}
+#touch button{position:absolute;right:15px;padding:.65em 1em;min-height:40px}
+#gather{bottom:16px;width:154px;font-size:1.15rem}
+#use,#chord,#shop,#pause,#mute{background:#103846eb;color:#fff9df;border-color:#fff9df77;box-shadow:none}
+#use,#chord{bottom:80px;width:72px}
+#touch #chord{right:97px}
+#chord:enabled{background:#197766;border-color:#ffcf52}
+#shop,#pause,#mute{top:72px}
+#touch #pause{left:15px;right:auto}
+#touch #mute{left:94px;right:auto}
+#pad{width:105px;aspect-ratio:1;position:absolute;bottom:18px;left:28px;border:2px solid #ffffff90;background:#10384670;border-radius:50%;display:grid;place-items:center}
+#pad span{width:47%;aspect-ratio:1;background:#fff8dcbb;border-radius:50%}
+.touch #top{inset:10px 14px auto}
+.touch #island{font:700 1em system-ui}
+.touch #inventory{min-width:0}
+.touch #compass{top:12px}
+.touch #toast{top:29%;font-size:1em}
+.touch #hint{white-space:normal;bottom:15px;max-width:42vw}
+@media(max-height:510px){
+ #front{padding:2vh 0 4vh}
+ .panel{padding:1em}
+ #offers{gap:.45em;margin:.5em 0}
+ #offers button{padding:.7em}
+ #resume{margin-top:.7em}
+ h1{font-size:1.45rem;margin-bottom:.25em}
+}
+@media(max-width:590px){
+ .touch #compass{top:126px}
+ .touch #hint{bottom:142px;max-width:90vw;width:max-content}
+ .touch #top .pill{padding:.65em .6em}
+ .touch #toast{top:34%;width:80%}
+}
+</style>
+</head><body>
+<section id="front">
+<img id="logo" alt="Cloudbell" src="title.png">
+<div id="intro">
+<div id="goal">Restore the weather beacon</div>
+<button id="start" disabled>Growing bells…</button>
+<div id="touchHelp">Drag left to walk and right to look. Hold Gather to pick bells.</div>
+<div class="controls"><span><kbd>WASD</kbd>Move</span><span><kbd>Mouse</kbd>Look</span><span><kbd>Space</kbd>Gather</span><span><kbd>Tab</kbd>Workshop</span></div>
+</div>
+</section>
+<section id="hud" hidden>
+<div id="top"><div class="pill"><div id="island"></div><small id="left"></small></div>
+<div class="pill" id="inventory"><span id="coins"></span> &nbsp; / &nbsp; <span id="bag"></span><small id="shortcuts">Tab &nbsp; Workshop &nbsp; · &nbsp; Esc &nbsp; Pause</small></div></div>
+<div id="compass" class="pill"></div><div id="toast" class="pill" hidden></div>
+<div id="aim"></div><div class="pill" id="hint"><span id="prompt"></span><div id="charge"></div></div>
+<div class="pill" id="sound">M &nbsp; Sound on</div>
+<div id="touch">
+  <div id="pad"><span></span></div>
+  <button id="pause">Pause</button><button id="mute">Mute</button>
+  <button id="shop">Workshop</button><button id="chord" disabled>Chord</button>
+  <button id="use">Use</button><button id="gather">Gather</button>
+</div>
+</section>
+<section id="dialog" hidden><div class="panel">
+<h1 id="heading"></h1><div id="balance"></div><div id="offers"></div>
+<div id="instructions"></div><small id="bonus"></small>
+<button id="resume">Return to meadow</button></div></section>
+<script type="module" src="main.js"></script></body></html>
